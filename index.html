@@ -319,12 +319,15 @@
     display:flex;
     justify-content:space-between;
     align-items:center;
+    flex-wrap:wrap;
+    gap:8px;
     margin-bottom:12px;
     color:var(--text-muted);
     font-size:13px;
     font-family:var(--font-mono);
   }
-  .toolbar .refresh-info{display:flex;align-items:center;gap:10px;}
+  .toolbar .refresh-info{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+  #brapiMonthCount{color:var(--text-dim);font-size:12px;}
   .toolbar button.link{
     background:none;border:none;color:var(--text-muted);
     font-family:var(--font-mono);font-size:13px;cursor:pointer;
@@ -1031,6 +1034,7 @@
     <div class="toolbar">
       <div class="refresh-info">
         <span id="lastUpdated">Nunca atualizado</span>
+        <span id="brapiMonthCount"></span>
       </div>
       <button class="link" id="refreshNowBtn">Atualizar agora</button>
     </div>
@@ -1132,7 +1136,7 @@
         <h2>Comparativo de setores</h2>
         <button class="sct-btn" id="sctEditBtn">Editar players</button>
         <button class="sct-btn" id="sctResetBtn">Restaurar padrão</button>
-        <button class="sct-btn on" id="sctRefreshBtn" title="Atualiza os preços e busca histórico, P/L e LPA dos ativos ainda não consultados neste pregão (1 requisição por ativo pendente).">Atualizar</button>
+        <button class="sct-btn on" id="sctRefreshBtn" title="Atualiza os preços e busca histórico, P/L e LPA dos ativos ainda não consultados hoje (1 requisição por ativo pendente).">Atualizar</button>
         <div class="sct-status" id="sctStatus"></div>
       </div>
       <div id="sctBanner"></div>
@@ -1498,11 +1502,13 @@
     <button class="close-x" id="closeDrawer">✕</button>
     <h2>Configurações</h2>
     <p class="hint">
-      Os dados vêm da API pública <strong>brapi.dev</strong>. Os preços de todos os ativos chegam numa
-      única consulta por ciclo (a lista geral da brapi, que não usa o token). O token só é gasto no
-      Ibovespa e no detalhe de cada ativo (histórico, faixa de 52 semanas, P/L e LPA), buscado no máximo
-      uma vez por pregão. Tudo fica salvo neste navegador: reabrir o painel ou deixá-lo aberto fora do
-      pregão não consome a cota mensal (15.000 requisições no plano Gratuito). Consumo e planos em
+      Os preços de todos os ativos chegam numa lista só da <strong>brapi.dev</strong> (sem token).
+      Em pregão (dias úteis, cerca de 10h–18h de Brasília) essa lista vale 30 minutos. Fora do pregão
+      e no fim de semana o painel reaproveita a última cotação e só busca outra se ela for anterior
+      ao último fechamento. A máxima de 52 semanas, o histórico, o P/L e o LPA saem no máximo uma vez
+      por dia para cada ativo. O plano Gratuito aceita 1 ativo por chamada de cotação e cerca de
+      1.000 requisições por mês. O contador ao lado de “Atualizar agora” soma as chamadas deste
+      navegador e zera no mês seguinte. Consumo e planos em
       <a href="https://brapi.dev/dashboard" target="_blank" rel="noopener">brapi.dev/dashboard</a>.
     </p>
     <label for="tokenInput">Token da API (opcional)</label>
@@ -1891,7 +1897,7 @@ const OptMath = (function(){
   }
   function brapiCooldownMessage(){
     const min = Math.max(1, Math.ceil(brapiCooldownLeftMs() / 60000));
-    return `A brapi está recusando as requisições (provável limite do plano gratuito: 15.000/mês). Nova tentativa automática em ~${min} min. Confira o consumo em brapi.dev/dashboard.`;
+    return `A brapi está recusando as requisições (provável limite do plano gratuito: 1.000/mês). Nova tentativa automática em ~${min} min. Confira o consumo em brapi.dev/dashboard.`;
   }
   function brapiGet(url){
     const run = async () => {
@@ -1906,6 +1912,7 @@ const OptMath = (function(){
         const e = new Error('brapi recusou a requisição'); e.blocked = true; throw e;
       }
       if (res.status === 429){
+        quotaCount();
         brapiRegisterFailure();
         const e = new Error('brapi: limite de requisições (429)'); e.blocked = true; throw e;
       }
@@ -1919,7 +1926,7 @@ const OptMath = (function(){
         const e = new Error('brapi: resposta interrompida'); e.blocked = true; throw e;
       }
       brapiRegisterSuccess();
-      if (res.ok && url.indexOf('token=') !== -1) quotaCount();
+      quotaCount();
       return { ok: res.ok, status: res.status, json: async () => JSON.parse(text) };
     };
     return brapiSerial(run);
@@ -1932,11 +1939,10 @@ const OptMath = (function(){
   }
 
   // ===== Contador de consumo da cota =====
-  // Conta, neste navegador, as requisições feitas com o token e atendidas pela brapi no mês
-  // corrente (horário de Brasília). É uma estimativa: não enxerga outros aparelhos que usem o
-  // mesmo token, e o ciclo real da cota pode não começar no dia 1.
+  // Conta, neste navegador, cada chamada HTTP concluída à brapi no mês corrente (Brasília),
+  // com ou sem token. Não enxerga outros aparelhos, e o ciclo real da cota pode não começar no dia 1.
   const QUOTA_KEY = 'painelB3_cota_v1';
-  const QUOTA_MONTHLY = 15000;
+  const QUOTA_MONTHLY = 1000;
   function quotaLoad(){
     let d = null;
     try{ d = JSON.parse(localStorage.getItem(QUOTA_KEY)); }catch(e){}
@@ -1954,24 +1960,31 @@ const OptMath = (function(){
     q.monthCount++;
     q.dayCount++;
     try{ localStorage.setItem(QUOTA_KEY, JSON.stringify(q)); }catch(e){}
+    renderBrapiCount();
+    if (quotaInfoEl) renderQuotaInfo();
+  }
+  function renderBrapiCount(){
+    const el = document.getElementById('brapiMonthCount');
+    if (!el) return;
+    const n = quotaLoad().monthCount;
+    el.textContent = n.toLocaleString('pt-BR') + (n === 1 ? ' requisição à brapi neste mês' : ' requisições à brapi neste mês');
   }
   function renderQuotaInfo(){
     const q = quotaLoad();
     const pct = (q.monthCount / QUOTA_MONTHLY) * 100;
-    quotaInfoEl.textContent = `Consumo estimado neste navegador: ${q.monthCount.toLocaleString('pt-BR')} ${q.monthCount === 1 ? 'requisição' : 'requisições'} com token neste mês (${pct.toLocaleString('pt-BR',{maximumFractionDigits:1})}% de ${QUOTA_MONTHLY.toLocaleString('pt-BR')}), ${q.dayCount.toLocaleString('pt-BR')} hoje. Não conta outros aparelhos com o mesmo token.`;
+    quotaInfoEl.textContent = `Requisições à brapi neste navegador: ${q.monthCount.toLocaleString('pt-BR')} neste mês (${pct.toLocaleString('pt-BR',{maximumFractionDigits:1})}% de ${QUOTA_MONTHLY.toLocaleString('pt-BR')} no plano Gratuito), ${q.dayCount.toLocaleString('pt-BR')} hoje. Não conta outros aparelhos. O plano Gratuito aceita 1 ativo por chamada de cotação; os preços de todos vêm numa lista só.`;
   }
 
   // ===== Store único de cotações =====
   // Todas as abas (Ativos, Carteira, cards de índice, Setores, Opções) leem de `quotes`.
   // - Preço e variação do dia: /api/quote/list, UMA requisição para todos os ativos, sem token.
-  // - Histórico, 52 semanas, P/L, LPA e setor: /api/quote/{ticker}, no máximo 1 vez por pregão.
+  // - Histórico, 52 semanas, P/L, LPA e setor: /api/quote/{ticker}, no máximo 1 vez por dia.
   // Tudo fica salvo no navegador: reabrir o painel não gasta requisição se o dado ainda vale.
   const MKT_CACHE_KEY = 'painelB3_mercado_cache_v1';
   const LIST_URL = 'https://brapi.dev/api/quote/list';
-  const LIST_MIN_AGE_MS = 5 * 60000;       // o servidor da brapi guarda a lista por até 15 min
+  const LIST_MIN_AGE_MS = 30 * 60000;      // em pregão, reutiliza a lista por 30 min
   const RETRY_MIN_MS = 2 * 60000;          // espera mínima para repetir uma consulta que falhou
-  const CLOSE_SETTLE_MS = 45 * 60000;      // após o fechamento, tempo até o preço final assentar
-  const SLOW_PRICE_TTL_MS = 30 * 60000;    // Ibovespa e ativos fora da lista (frequência do plano gratuito)
+  const SLOW_PRICE_TTL_MS = 30 * 60000;    // Ibovespa e dólar futuro, no mesmo ritmo da lista
   const DETAIL_ERR_TTL_MS = 30 * 60000;    // não repete a cada ciclo um ativo que deu erro
   const STALE_KEEP_MS = 7 * 24 * 3600000;  // ativos fora das listas saem do cache depois disso
   const MAX_CLOSES = 70;                   // ~3 meses de pregões
@@ -1990,28 +2003,28 @@ const OptMath = (function(){
   function numOrNull(v){ return (typeof v === 'number' && isFinite(v)) ? v : null; }
   function strOrEmpty(v){ return typeof v === 'string' ? v.slice(0, 120) : ''; }
 
-  // Um dado obtido em `at` ainda vale? Em pregão vale por `minAgeMs`; fora dele vale até a
-  // próxima abertura, desde que tenha sido obtido depois de o fechamento assentar.
+  // Em pregão o dado vale por `minAgeMs` (30 min). Fora do pregão e no fim de semana vale
+  // se foi obtido no último fechamento ou depois; se for anterior, busca de novo.
   function priceFresh(at, now, minAgeMs){
     if (!at) return false;
-    if (now - at < minAgeMs) return true;
-    if (isMarketOpenNow()) return false;
-    return at >= lastSessionTs(now, CLOSE_MIN) + CLOSE_SETTLE_MS;
+    if (isMarketOpenNow()) return (now - at) < minAgeMs;
+    return at >= lastSessionTs(now, CLOSE_MIN);
   }
   function inList(t){
     if (listUnavailable) return false;
     if (listMap) return !!listMap[t];
     return !!(quotes[t] && quotes[t].fromList);
   }
-  // O detalhe (histórico, 52 semanas, P/L, LPA) vence na abertura de cada pregão.
-  // Ativo que não vem na lista depende do detalhe também para o preço.
+  // Máxima de 52 semanas, histórico, P/L e LPA: no máximo uma vez por dia (Brasília).
+  // Fora do pregão, não repete se o detalhe já é do pregão que acabou de fechar.
   function detailStale(t, now){
     const er = detailErrs[t];
     if (er && now - er.at < DETAIL_ERR_TTL_MS) return false;
     const q = quotes[t];
     if (!q || !q.detailAt) return true;
-    if (q.detailAt < lastSessionTs(now, OPEN_MIN)) return true;
-    return inList(t) ? false : !priceFresh(q.priceAt, now, SLOW_PRICE_TTL_MS);
+    if (spDayStr(q.detailAt) === spDayStr(now)) return false;
+    if (!isMarketOpenNow() && q.detailAt >= lastSessionTs(now, OPEN_MIN)) return false;
+    return true;
   }
   // Fechamentos diários com o preço atual no lugar do candle de hoje (ou acrescentado, se o
   // histórico salvo ainda termina no pregão anterior).
@@ -2062,6 +2075,7 @@ const OptMath = (function(){
       try{
         const data = await brapiSerial(async ()=>{
           const res = await fetch(LIST_URL);
+          quotaCount();
           if (!res.ok) throw new Error('HTTP ' + res.status);
           return res.json();
         });
@@ -2308,11 +2322,15 @@ const OptMath = (function(){
   function renderLastUpdated(){
     let at = listAt;
     getAllTrackedTickers().forEach(t => { const q = quotes[t]; if (q && q.priceAt > at) at = q.priceAt; });
-    if (!at){ lastUpdatedEl.textContent = 'Nunca atualizado'; return; }
-    const d = new Date(at);
-    lastUpdatedEl.textContent = d.toDateString() === new Date().toDateString()
-      ? 'Atualizado às ' + d.toLocaleTimeString('pt-BR')
-      : 'Atualizado em ' + d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'}) + ' às ' + d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+    renderBrapiCount();
+    if (!at){ lastUpdatedEl.textContent = 'Cotação de —'; return; }
+    const time = new Date(at).toLocaleTimeString('pt-BR', { timeZone:'America/Sao_Paulo', hour:'2-digit', minute:'2-digit' });
+    const day = spDayStr(at);
+    if (day && day === spDayStr(Date.now())) lastUpdatedEl.textContent = 'Cotação de ' + time;
+    else {
+      const parts = (day || '').split('-');
+      lastUpdatedEl.textContent = 'Cotação de ' + (parts.length === 3 ? parts[2] + '/' + parts[1] + ' ' : '') + time;
+    }
   }
   // Redesenha tudo que depende do store de cotações.
   function renderMarket(){
@@ -2329,7 +2347,7 @@ const OptMath = (function(){
   // se a consulta falhar, devolvemos a cópia salva em vez de apagar o valor da tela.
   const IND_CACHE_KEY = 'painelB3_indicadores_cache_v1';
   const IND_TTL_MS = 6 * 60 * 60 * 1000;   // Selic, CDI, IPCA, IGP-M
-  const IND_TTL_FX_MS = 60 * 60 * 1000;    // PTAX (dólar, euro) e dólar futuro
+  const IND_TTL_FX_MS = 60 * 60 * 1000;    // PTAX (dólar e euro à vista, Banco Central)
   const IND_TTL_DAY_MS = 24 * 60 * 60 * 1000; // poupança, ouro e Focus: no máximo 1 vez por dia
   let indCache = null;
   function indLoad(){
@@ -2360,6 +2378,7 @@ const OptMath = (function(){
     try{
       // 'no-store': o cache é o nosso; o cache HTTP do navegador às vezes devolve 304 sem corpo
       const res = await fetch(url, { cache: 'no-store' });
+      if (String(url).indexOf('brapi.dev') !== -1) quotaCount();
       if (!res.ok) throw new Error('HTTP ' + res.status);
       const data = await res.json();
       if (!isValid(data)) throw new Error('resposta inválida');
@@ -2439,10 +2458,17 @@ const OptMath = (function(){
 
   // Dólar futuro (mini, WDO) via brapi /api/v2/futures/term-structure.
   // Sem token de propósito: no sandbox da brapi o WDO é liberado sem token, e os futuros
-  // não fazem parte do plano Free. Dados de fim de pregão (atualizam após as 19h).
+  // não fazem parte do plano Free. Mesma validade dos preços: 30 min em pregão, e depois
+  // do fechamento só busca de novo se o cache for anterior a ele.
   async function fetchDolarFuturo(force){
     try{
-      const data = await brapiSerial(()=> indGetJson('wdo', 'https://brapi.dev/api/v2/futures/term-structure?asset=WDO', IND_TTL_FX_MS, indValidWdo, force));
+      const wdoKey = 'wdo';
+      const wdoUrl = 'https://brapi.dev/api/v2/futures/term-structure?asset=WDO';
+      const cached = indLoad()[wdoKey];
+      const cachedOk = cached && typeof cached.at === 'number' && indValidWdo(cached.data);
+      const data = (!force && cachedOk && priceFresh(cached.at, Date.now(), SLOW_PRICE_TTL_MS))
+        ? cached.data
+        : await brapiSerial(()=> indGetJson(wdoKey, wdoUrl, 0, indValidWdo, true));
       const list = (data && Array.isArray(data.contracts)) ? data.contracts : [];
       const hoje = new Date().toISOString().slice(0,10);
       const c = list
@@ -3268,17 +3294,20 @@ const OptMath = (function(){
 
   // Ciclo de atualização: 1 requisição de lista para todos os preços e, só para quem está com o
   // detalhe vencido, 1 requisição por ativo. Não vai à rede se o cache ainda vale.
-  // `force` (botão "Atualizar agora") refaz a lista e tenta de novo os ativos que tinham dado erro.
+  // `true` refaz a lista e tenta de novo o que falhou. `'all'` (botão "Atualizar agora")
+  // ignora os 30 minutos e o limite de uma vez por dia.
   async function fetchQuotes(force){
     if (isFetching) return;
     isFetching = true;
     try{
-      const gotList = await fetchQuoteList(force === true);
+      const bypass = force === 'all';
+      const refreshList = bypass || force === true;
+      const gotList = await fetchQuoteList(refreshList);
       applyListToKnown();
       const tracked = getAllTrackedTickers();
-      if (force === true) tracked.forEach(t => { delete detailErrs[t]; });
+      if (refreshList) tracked.forEach(t => { delete detailErrs[t]; });
       const now = Date.now();
-      const need = tracked.filter(t => detailStale(t, now));
+      const need = bypass ? tracked.slice() : tracked.filter(t => detailStale(t, now));
       if (!gotList && !need.length) return;
 
       const errors = [];
@@ -3288,7 +3317,7 @@ const OptMath = (function(){
         blocked = true;
       } else {
         for (let i = 0; i < need.length; i++){
-          if (!detailStale(need[i], Date.now())) continue;   // outra aba já buscou enquanto esperávamos
+          if (!bypass && !detailStale(need[i], Date.now())) continue;   // outra aba já buscou enquanto esperávamos
           try{
             await fetchDetail(need[i]);
           }catch(e){
@@ -4672,7 +4701,7 @@ const OptMath = (function(){
 
   addBtn.addEventListener('click', ()=> addTicker(tickerInput.value));
   tickerInput.addEventListener('keydown', (e)=>{ if (e.key === 'Enter') addTicker(tickerInput.value); });
-  refreshNowBtn.addEventListener('click', ()=>{ fetchQuotes(true); fetchMarketSummary({ force: true }); });
+  refreshNowBtn.addEventListener('click', ()=>{ fetchQuotes('all'); fetchMarketSummary({ force: true }); });
 
   tabButtons.forEach(btn=>{
     btn.addEventListener('click', ()=>{
@@ -4748,7 +4777,7 @@ const OptMath = (function(){
   // ===== Aba Setores: 4 principais players de cada setor =====
   // Lê do store único de cotações: preço e valor de mercado chegam pela lista (1 requisição
   // para todos os ativos, sem custo extra); histórico, P/L e LPA vêm do detalhe de cada ativo,
-  // buscado só pelo botão "Atualizar" e no máximo 1 vez por pregão.
+  // buscado só pelo botão "Atualizar" e no máximo 1 vez por dia.
   const SCT_DEFAULTS = [
     {name:'Petróleo e Gás',         t:['PETR4','PRIO3','VBBR3','UGPA3']},
     {name:'Mineração e Siderurgia', t:['VALE3','CMIN3','GGBR4','CSNA3']},
@@ -5048,7 +5077,7 @@ const OptMath = (function(){
   }
 
   // Usa o store único: preço pela lista e histórico de 3 meses pelo detalhe do ativo
-  // (no máximo 1 requisição por pregão para cada ativo consultado).
+  // (no máximo 1 requisição por dia para cada ativo consultado).
   async function optGetQuote(ticker){
     await fetchQuoteList();
     applyListQuote(ticker);

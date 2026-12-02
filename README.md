@@ -28,7 +28,7 @@ No Chrome ou no Edge, abra o painel e use o ícone de instalação na barra de e
 
 ## Sem internet
 
-O painel abre offline com a página já salva neste aparelho. Cotações e indicadores (brapi.dev, Banco Central, ANBIMA e afins) só são buscados na rede, na hora — o aplicativo não guarda esses dados para mostrar depois como se ainda fossem atuais. O que você lançou na carteira continua no navegador.
+O painel abre offline com a página já salva neste aparelho. A última cotação fica neste navegador e a tela mostra o horário dela. Em pregão ela é reaproveitada por 30 minutos; fora do pregão, até haver um fechamento mais novo. Indicadores do Banco Central e afins continuam sendo buscados na rede. O que você lançou na carteira continua no navegador.
 
 Com internet, uma versão nova do painel entra ao reabrir o aplicativo.
 
