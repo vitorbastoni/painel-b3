@@ -770,8 +770,9 @@
   .desp-legend{display:flex;gap:16px;margin-top:6px;font-size:12px;color:var(--text-muted);}
   .desp-swatch{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;}
   .desp-aportes{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:14px 18px 16px;margin:0 0 8px;}
-  .desp-aportes-nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:12px;}
+  .desp-aportes-nums{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:12px;}
   .desp-aportes-nums .summary-value{font-size:18px;}
+  .desp-bolso-note{font-size:12px;line-height:1.4;color:var(--text-dim);margin:12px 0 0;}
   .sales-bar{height:8px;border-radius:100px;background:var(--surface-2);border:1px solid var(--border);overflow:hidden;margin:4px 0 2px;}
   .sales-bar-fill{height:100%;width:0;background:var(--green);border-radius:100px;transition:width .25s ease;}
   .sales-bar-fill.warn{background:var(--amber);}
@@ -1370,7 +1371,12 @@
             <span class="summary-label">Aporte líquido</span>
             <span class="summary-value" id="despLiquido">—</span>
           </div>
+          <div>
+            <span class="summary-label">Do bolso (estimado)</span>
+            <span class="summary-value" id="despBolso">—</span>
+          </div>
         </div>
+        <p class="desp-bolso-note">Considera que vendas e proventos foram reinvestidos.</p>
       </div>
     </div>
 
@@ -1769,6 +1775,7 @@ const OptMath = (function(){
   const despCompradoEl = document.getElementById('despComprado');
   const despVendidoEl = document.getElementById('despVendido');
   const despLiquidoEl = document.getElementById('despLiquido');
+  const despBolsoEl = document.getElementById('despBolso');
   const despCarteiraRsEl = document.getElementById('despCarteiraRs');
   const despCarteiraPctEl = document.getElementById('despCarteiraPct');
   const despCdiPctEl = document.getElementById('despCdiPct');
@@ -3861,7 +3868,7 @@ const OptMath = (function(){
   function renderAportes(ano, hoje){
     const start = ano + '-01-01';
     const limite = hoje.slice(0, 4) === String(ano) ? hoje : (ano + '-12-31');
-    let comprado = 0, vendido = 0;
+    let comprado = 0, vendido = 0, proventosAno = 0;
     transactions.forEach(tx => {
       if (!tx || typeof tx.date !== 'string' || tx.date < start || tx.date > limite) return;
       const amt = (Number(tx.qty) || 0) * (Number(tx.price) || 0);
@@ -3869,22 +3876,32 @@ const OptMath = (function(){
       if (tx.type === 'compra') comprado += amt;
       else if (tx.type === 'venda') vendido += amt;
     });
-    if (comprado === 0 && vendido === 0){
+    proventos.forEach(p => {
+      if (!p || typeof p.pagamento !== 'string' || p.pagamento < start || p.pagamento > limite) return;
+      if (typeof p.valor !== 'number' || !isFinite(p.valor)) return;
+      proventosAno += p.valor;
+    });
+    if (comprado === 0 && vendido === 0 && proventosAno === 0){
       despCompradoEl.textContent = '—';
       despCompradoEl.className = 'summary-value';
       despVendidoEl.textContent = '—';
       despVendidoEl.className = 'summary-value';
       despLiquidoEl.textContent = '—';
       despLiquidoEl.className = 'summary-value';
+      despBolsoEl.textContent = '—';
+      despBolsoEl.className = 'summary-value';
       return;
     }
     const liquido = comprado - vendido;
+    const bolso = liquido - proventosAno;
     despCompradoEl.textContent = fmtMoney(comprado);
     despCompradoEl.className = 'summary-value';
     despVendidoEl.textContent = fmtMoney(vendido);
     despVendidoEl.className = 'summary-value';
     despLiquidoEl.textContent = fmtMoneySigned(liquido);
     despLiquidoEl.className = 'summary-value ' + despSignClass(liquido);
+    despBolsoEl.textContent = fmtMoneySigned(bolso);
+    despBolsoEl.className = 'summary-value ' + despSignClass(bolso);
   }
 
   function renderDesempenho(){
