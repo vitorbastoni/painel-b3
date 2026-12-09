@@ -15,7 +15,7 @@
 <link rel="apple-touch-icon" href="icons/vb-apple-touch.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Playfair+Display:wght@600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
   :root{
     --bg:#08101F;
@@ -30,13 +30,13 @@
     --text:#F4F1EA;
     --text-muted:#D9DFEA;
     --text-dim:#AEB9CC;
-    --green:#3FE09B;
-    --green-soft:rgba(51,196,129,0.12);
-    --red:#FF7373;
-    --red-soft:rgba(255,92,92,0.12);
+    --green:#62C49A;
+    --green-soft:rgba(98,196,154,0.14);
+    --red:#E08B8B;
+    --red-soft:rgba(224,139,139,0.14);
     --font-display:'Montserrat',system-ui,sans-serif;
-    --font-serif:'Playfair Display',Georgia,serif;
-    --font-mono:'IBM Plex Mono',monospace;
+    --font-serif:'Montserrat',system-ui,sans-serif;
+    --font-mono:'Montserrat',system-ui,sans-serif;
   }
 
   *{box-sizing:border-box;}
@@ -46,6 +46,7 @@
     background:var(--bg);
     color:var(--text);
     font-family:var(--font-display);
+    font-variant-numeric:tabular-nums;
     -webkit-font-smoothing:antialiased;
   }
 
@@ -497,7 +498,7 @@
     display:none;
   }
   .banner.show{display:block;}
-  .banner.error{background:var(--red-soft);color:var(--red);border:1px solid rgba(255,92,92,0.3);}
+  .banner.error{background:var(--red-soft);color:var(--red);border:1px solid rgba(224,139,139,0.35);}
   .banner.warn{background:var(--amber-soft);color:var(--amber);border:1px solid rgba(214,178,96,0.3);}
   .banner.note{background:var(--surface-2);color:var(--text-muted);border:1px solid var(--border-soft);}
 
@@ -660,14 +661,20 @@
     font-size:13.5px;
   }
   .pos-row{grid-template-columns:minmax(120px,1fr) 56px 96px 100px 150px 190px 172px;}
-  .pos-retorno-cell{white-space:nowrap;}
+  .pos-retorno-cell{display:flex;flex-direction:column;align-items:flex-end;gap:1px;line-height:1.25;white-space:normal;}
+  .pos-ret-pct{font-size:14.5px;font-weight:600;}
+  .pos-ret-rs{font-size:12px;font-weight:500;opacity:0.9;}
   .pos-total{display:flex;flex-direction:column;align-items:flex-end;gap:2px;line-height:1.25;}
   .pos-total-val{font-weight:600;white-space:nowrap;}
   .pos-total-inv{font-family:var(--font-display);font-size:11px;font-weight:500;color:var(--text-dim);white-space:nowrap;}
   .pos-teto{display:flex;flex-direction:column;align-items:flex-end;gap:3px;}
-  .teto-input{width:100px;background:var(--bg);border:1px solid var(--border);color:var(--text);font-family:var(--font-mono);font-size:12.5px;padding:6px 8px;border-radius:6px;outline:none;text-align:right;}
+  .teto-input{width:92px;background:var(--bg);border:1px solid var(--border);color:var(--text);font-family:inherit;font-size:13px;padding:4px 6px;border-radius:6px;outline:none;text-align:right;}
   .teto-input::placeholder{color:var(--text-dim);}
   .teto-input:focus{border-color:var(--amber);}
+  .teto-open,.teto-value{background:none;border:none;padding:0;margin:0;cursor:pointer;font-family:inherit;font-size:12.5px;text-align:right;line-height:1.3;}
+  .teto-open{color:var(--text-dim);text-decoration:underline;text-underline-offset:2px;font-weight:500;}
+  .teto-open:hover,.teto-value:hover{color:var(--amber);}
+  .teto-value{color:var(--text);font-weight:600;}
   .teto-status{font-family:var(--font-display);font-size:12px;font-weight:500;white-space:nowrap;}
   .teto-52w{font-family:var(--font-mono);font-size:11px;font-weight:500;color:var(--text-dim);line-height:1.35;text-align:right;}
   .tx-row{grid-template-columns:90px 80px 80px 60px 90px 100px 30px;font-family:var(--font-mono);font-size:12.5px;}
@@ -780,13 +787,28 @@
   .drawer .prov-actions{flex-direction:column;align-items:stretch;}
   .drawer .prov-actions button{width:100%;height:auto;padding:11px;text-align:center;}
   .prov-hint{font-size:12px;line-height:1.45;color:var(--text-dim);margin:0 0 12px;}
-  .desp-note{font-size:12.5px;line-height:1.55;color:var(--text-dim);margin:-8px 0 16px;}
-  .desp-chart{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:12px 14px 10px;margin-bottom:12px;}
+  .desp-how{display:inline-flex;align-items:center;gap:6px;background:none;border:none;padding:0;margin:0 0 14px;cursor:pointer;color:var(--text-dim);font-family:inherit;font-size:13px;font-weight:500;}
+  .desp-how:hover{color:var(--amber);}
+  .desp-note{font-size:13px;line-height:1.55;color:var(--text-dim);margin:0 0 16px;}
+  #despSummary{grid-template-columns:repeat(4,minmax(0,1fr));align-items:stretch;}
+  #despSummary .summary-card{max-width:none;min-width:0;min-height:108px;height:100%;}
+  #despSummary .summary-label{text-transform:none;letter-spacing:0.01em;font-size:13px;line-height:1.3;font-weight:500;}
+  .desp-chart{position:relative;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:12px 14px 10px;margin-bottom:12px;}
+  .desp-tip{position:absolute;z-index:2;pointer-events:none;background:var(--surface-2);border:1px solid var(--border);border-radius:8px;padding:8px 10px;font-size:13px;line-height:1.45;color:var(--text);min-width:148px;box-shadow:0 8px 20px rgba(0,0,0,.28);}
+  .desp-tip b{display:block;margin-bottom:2px;font-weight:600;}
   .desp-legend{display:flex;gap:16px;margin-top:6px;font-size:12px;color:var(--text-muted);}
   .desp-swatch{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;}
   .desp-aportes{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:14px 18px 16px;margin:0 0 8px;}
-  .desp-aportes-nums{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:12px;}
-  .desp-aportes-nums .summary-value{font-size:18px;}
+  .desp-aportes-nums{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 16px;margin-top:12px;align-items:stretch;}
+  .desp-aportes-nums > div{display:flex;flex-direction:column;gap:6px;min-height:68px;}
+  .desp-aportes .summary-label{text-transform:none;letter-spacing:0.01em;font-size:13px;line-height:1.3;font-weight:500;}
+  .desp-aportes-nums .summary-value{font-size:21px;line-height:1.2;}
+  @media (max-width:640px){
+    #despSummary{grid-template-columns:repeat(2,minmax(0,1fr));}
+    #despSummary .summary-card{min-height:104px;}
+    .desp-aportes-nums{grid-template-columns:1fr;}
+    .desp-aportes-nums > div{min-height:0;}
+  }
   .desp-bolso-note{font-size:12px;line-height:1.4;color:var(--text-dim);margin:12px 0 0;}
   .desp-dist{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:14px 18px 16px;margin:12px 0 8px;}
   .desp-dist-body{display:flex;align-items:center;gap:28px;margin-top:14px;}
@@ -977,7 +999,7 @@
         <rect x="16" y="14" width="32" height="3.6" rx="1.8" fill="#D4AF5A"/>
         <rect x="20" y="20" width="24" height="3" fill="#D4AF5A"/>
         <rect x="22" y="25" width="5" height="4" fill="#D4AF5A"/><rect x="29.5" y="25" width="5" height="4" fill="#D4AF5A"/><rect x="37" y="25" width="5" height="4" fill="#D4AF5A"/>
-        <text x="32" y="55" text-anchor="middle" font-family="Playfair Display,Georgia,serif" font-weight="800" font-size="27" fill="#F4F1EA" letter-spacing="-1">VB</text>
+        <text x="32" y="55" text-anchor="middle" font-family="Montserrat,sans-serif" font-weight="700" font-size="26" fill="#F4F1EA">VB</text>
       </svg>
       <div class="brand-text">
         <h1>Meus<span> Ativos</span></h1>
@@ -1348,10 +1370,11 @@
 
     <div class="tab-panel" id="tabDesempenho" hidden>
       <h3 class="tx-title" id="despTitle" style="margin-top:0;">Desempenho no ano</h3>
-      <p class="desp-note">Método: Dietz modificada. O resultado em R$ junta a variação de valor, o ganho das vendas do ano e os proventos recebidos, e desconta o imposto estimado dessas vendas — o mesmo da aba Vendas, apurado mês a mês, sem compensar prejuízos de meses anteriores. O percentual dá mais peso ao dinheiro que ficou mais tempo aplicado e já é líquido desse imposto, como o último ponto do gráfico e a comparação com o CDI. O início é o custo médio em 31/12 do ano anterior e o final é a cotação de hoje. Compras entram como aporte; vendas e proventos, como resgate. O mesmo capital no CDI usa essa mesma base. No gráfico, o valor final entra só no último ponto. Prejuízos não realizados (ações em carteira abaixo do custo) não entram no cálculo.</p>
+      <button type="button" class="desp-how" id="despHowBtn" aria-expanded="false" aria-controls="despHow">ⓘ Como é calculado</button>
+      <p class="desp-note" id="despHow" hidden>Método: Dietz modificada. O resultado em R$ junta a variação de valor, o ganho das vendas do ano e os proventos recebidos, e desconta o imposto estimado dessas vendas — o mesmo da aba Vendas, apurado mês a mês, sem compensar prejuízos de meses anteriores. O percentual dá mais peso ao dinheiro que ficou mais tempo aplicado e já é líquido desse imposto, como o último ponto do gráfico e a comparação com o CDI. O início é o custo médio em 31/12 do ano anterior e o final é a cotação de hoje. Compras entram como aporte; vendas e proventos, como resgate. O mesmo capital no CDI usa essa mesma base. No gráfico, o valor final entra só no último ponto. Prejuízos não realizados (ações em carteira abaixo do custo) não entram no cálculo.</p>
       <div class="market-summary" id="despSummary">
         <div class="summary-card">
-          <span class="summary-label">Resultado da carteira</span>
+          <span class="summary-label">Carteira</span>
           <span class="summary-value" id="despCarteiraRs">—</span>
           <span class="summary-change" id="despCarteiraPct"></span>
         </div>
@@ -1366,13 +1389,14 @@
           <span class="summary-change flat" id="despCdiRsSub"></span>
         </div>
         <div class="summary-card">
-          <span class="summary-label">Carteira em % do CDI</span>
+          <span class="summary-label">% do CDI</span>
           <span class="summary-value" id="despVsCdi">···</span>
           <span class="summary-change flat" id="despVsSub"></span>
         </div>
       </div>
       <p class="desp-note" id="despWarn" hidden></p>
       <div class="desp-chart" id="despChartBox" hidden>
+        <div class="desp-tip" id="despTip" hidden></div>
         <svg id="despSvg" viewBox="0 0 640 220" style="width:100%;height:auto;display:block;"></svg>
         <div class="desp-legend">
           <span><span class="desp-swatch" style="background:var(--amber)"></span>Carteira</span>
@@ -1815,6 +1839,7 @@ const OptMath = (function(){
   const despWarnEl = document.getElementById('despWarn');
   const despChartBox = document.getElementById('despChartBox');
   const despSvgEl = document.getElementById('despSvg');
+  const despTip = document.getElementById('despTip');
   const despCompradoEl = document.getElementById('despComprado');
   const despVendidoEl = document.getElementById('despVendido');
   const despLiquidoEl = document.getElementById('despLiquido');
@@ -3918,11 +3943,20 @@ const OptMath = (function(){
 
   function despSignClass(v){ return v > 0 ? 'up' : v < 0 ? 'down' : ''; }
 
+  let despPontos = [];
+  let despRawPontos = [];
   function drawDespChart(pontos){
-    const W = 640, H = 220, L = 44, R = 12, T = 16, B = 28;
+    despRawPontos = pontos;
+    const W = 640, H = 232, R = 16, T = 14, B = 36;
+    const cssW = despSvgEl.getBoundingClientRect().width || W;
+    const fontWant = 13 * (W / cssW);
+    const L = Math.max(54, Math.min(fontWant, 16) * 3.8);
+    const slotGuess = (W - L - R) / Math.max(1, pontos.length - 1);
+    const every = fontWant * 2.2 > slotGuess ? 2 : 1;
+    const font = every === 1 ? Math.min(fontWant, slotGuess / 2.15) : Math.min(fontWant, slotGuess * 1.6);
     const vals = [];
     pontos.forEach(p => { if (p.cart != null) vals.push(p.cart); if (p.cdi != null) vals.push(p.cdi); });
-    if (!vals.length){ despSvgEl.innerHTML = ''; return; }
+    if (!vals.length){ despSvgEl.innerHTML = ''; despPontos = []; if (despTip) despTip.hidden = true; return; }
     let min = Math.min(0, Math.min.apply(null, vals));
     let max = Math.max(0, Math.max.apply(null, vals));
     if (max - min < 0.5){ max += 0.5; min -= 0.5; }
@@ -3930,18 +3964,81 @@ const OptMath = (function(){
     min -= pad; max += pad;
     const x = i => L + (pontos.length === 1 ? (W - L - R) / 2 : i * (W - L - R) / (pontos.length - 1));
     const y = v => T + ((max - v) / (max - min)) * (H - T - B);
+    const span = max - min;
+    const step = span > 80 ? 20 : span > 40 ? 10 : span > 16 ? 5 : 2;
+    const ticks = [];
+    for (let v = Math.ceil(min / step) * step; v <= max + 0.001; v += step) ticks.push(v);
+    const grid = ticks.map(v => {
+      const yy = y(v).toFixed(1);
+      const n = Math.abs(v) < 0.05 ? 0 : v;
+      const lab = (n > 0 ? '+' : '') + n.toLocaleString('pt-BR', { maximumFractionDigits: 0 }) + '%';
+      return '<line x1="' + L + '" y1="' + yy + '" x2="' + (W - R) + '" y2="' + yy + '" stroke="var(--border)" stroke-width="1" opacity="0.85"/>'
+        + '<text x="' + (L - 6) + '" y="' + (Number(yy) + font * 0.35) + '" text-anchor="end" font-size="' + font.toFixed(1) + '" fill="var(--text-dim)" font-family="Montserrat,sans-serif">' + lab + '</text>';
+    }).join('');
     let dCart = '', dCdi = '';
+    despPontos = pontos.map((p, i) => ({ label: p.label, cart: p.cart, cdi: p.cdi, x: x(i) }));
     pontos.forEach((p, i) => {
       const px = x(i).toFixed(1);
       if (p.cdi != null) dCdi += (dCdi ? 'L' : 'M') + px + ' ' + y(p.cdi).toFixed(1) + ' ';
       if (p.cart != null) dCart += (dCart ? 'L' : 'M') + px + ' ' + y(p.cart).toFixed(1) + ' ';
     });
-    const y0 = y(0);
-    const labels = pontos.map((p, i) => '<text x="' + x(i).toFixed(1) + '" y="' + (H - 8) + '" font-size="11" fill="var(--text-muted)" text-anchor="middle">' + p.label + '</text>').join('');
-    despSvgEl.innerHTML = '<line x1="' + L + '" y1="' + y0.toFixed(1) + '" x2="' + (W - R) + '" y2="' + y0.toFixed(1) + '" stroke="var(--border)" stroke-width="1"/>'
+    const labels = pontos.map((p, i) => {
+      if (every > 1){
+        const last = pontos.length - 1;
+        const onStep = i % every === 0;
+        if (!onStep && i !== last) return '';
+        if (onStep && i === last - 1 && last % every !== 0) return '';
+      }
+      return '<text x="' + x(i).toFixed(1) + '" y="' + (H - 8) + '" font-size="' + font.toFixed(1) + '" fill="var(--text-muted)" font-family="Montserrat,sans-serif" text-anchor="middle">' + p.label + '</text>';
+    }).join('');
+    despSvgEl.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+    despSvgEl.innerHTML = grid
       + (dCdi ? '<path d="' + dCdi.trim() + '" fill="none" stroke="#5aa9e6" stroke-width="2"/>' : '')
       + (dCart ? '<path d="' + dCart.trim() + '" fill="none" stroke="var(--amber)" stroke-width="2.4"/>' : '')
       + labels;
+  }
+  function despTipHtml(p){
+    const fmt = v => v == null ? '—' : fmtPct(v);
+    return '<b>' + esc(p.label) + '</b>Carteira ' + fmt(p.cart) + '<br>CDI ' + fmt(p.cdi);
+  }
+  function despIndexAt(clientX){
+    const rect = despSvgEl.getBoundingClientRect();
+    if (!rect.width || !despPontos.length) return -1;
+    const x = (clientX - rect.left) / rect.width * 640;
+    let best = 0, bestD = 1e9;
+    despPontos.forEach((p, i) => { const d = Math.abs(p.x - x); if (d < bestD){ bestD = d; best = i; } });
+    return best;
+  }
+  function despShowTip(i, clientX){
+    const p = despPontos[i];
+    if (!p || !despTip) return;
+    despTip.hidden = false;
+    despTip.innerHTML = despTipHtml(p);
+    const host = despChartBox.getBoundingClientRect();
+    let left = clientX - host.left + 14;
+    if (left + 170 > host.width) left = Math.max(8, clientX - host.left - 174);
+    despTip.style.left = left + 'px';
+    despTip.style.top = '8px';
+  }
+  if (despSvgEl){
+    despSvgEl.addEventListener('pointermove', (e)=>{
+      const i = despIndexAt(e.clientX);
+      if (i >= 0) despShowTip(i, e.clientX);
+    });
+    despSvgEl.addEventListener('pointerdown', (e)=>{
+      const i = despIndexAt(e.clientX);
+      if (i >= 0) despShowTip(i, e.clientX);
+    });
+    despChartBox.addEventListener('pointerleave', ()=>{ if (despTip) despTip.hidden = true; });
+    if (window.ResizeObserver){
+      let lastW = 0;
+      new ResizeObserver(() => {
+        const w = despSvgEl.getBoundingClientRect().width;
+        if (!despRawPontos.length || Math.abs(w - lastW) < 12) return;
+        lastW = w;
+        drawDespChart(despRawPontos);
+      }).observe(despChartBox);
+    }
   }
 
   function renderAportes(ano, hoje){
@@ -3985,7 +4082,7 @@ const OptMath = (function(){
 
   // Peso de cada posição pelo valor de mercado já em memória (quantidade × cotação).
   // Sem cotação, usa o custo e avisa. Não consulta a brapi.
-  const DIST_COLORS = ['#D4AF5A','#3FE09B','#5AA9E6','#E07A5F','#C4B5FD','#F2CC8F','#7DCFB6','#E8A0BF','#8ECAE6','#B5C99A'];
+  const DIST_COLORS = ['#D4AF5A','#62C49A','#5AA9E6','#E07A5F','#C4B5FD','#F2CC8F','#7DCFB6','#E8A0BF','#8ECAE6','#B5C99A'];
   function renderDistribuicao(){
     if (!despDistSvg) return;
     const pos = computePositions();
@@ -4031,7 +4128,7 @@ const OptMath = (function(){
     }).join('');
     despDistSvg.innerHTML = rings
       + '<text x="100" y="96" text-anchor="middle" fill="var(--text-dim)" font-size="11" font-family="Montserrat,sans-serif">Total</text>'
-      + '<text x="100" y="114" text-anchor="middle" fill="var(--text)" font-size="12" font-weight="600" font-family="IBM Plex Mono,monospace">' + esc(fmtMoney(total)) + '</text>';
+      + '<text x="100" y="114" text-anchor="middle" fill="var(--text)" font-size="12" font-weight="600" font-family="Montserrat,sans-serif">' + esc(fmtMoney(total)) + '</text>';
     despDistLegend.innerHTML = slices.map(s => {
       const pct = (s.value / total) * 100;
       const pctTxt = pct.toLocaleString('pt-BR', { minimumFractionDigits:1, maximumFractionDigits:1 }) + '%';
@@ -4220,6 +4317,7 @@ const OptMath = (function(){
   }
 
   // Campo do preço teto + máxima de 52 semanas já guardada na cotação (sem pedido extra).
+  let tetoEditing = null;
   function tetoCell(ticker, price){
     const teto = tetos[ticker];
     let status = '';
@@ -4240,7 +4338,14 @@ const OptMath = (function(){
       }
       maxima = 'Máx. 52 sem. ' + fmtMoney(high) + dist;
     }
-    return `<span class="num pos-teto" data-label="Preço teto"><input type="number" class="teto-input" data-ticker="${esc(ticker)}" placeholder="Teto" step="0.01" min="0" value="${teto > 0 ? esc(teto) : ''}">${status}<span class="teto-52w" title="Máxima de 52 semanas e distância do preço atual">${maxima}</span></span>`;
+    const maximaSpan = `<span class="teto-52w" title="Máxima de 52 semanas e distância do preço atual">${maxima}</span>`;
+    if (tetoEditing === ticker){
+      return `<span class="num pos-teto" data-label="Preço teto"><input type="number" class="teto-input" data-ticker="${esc(ticker)}" placeholder="Teto" step="0.01" min="0" value="${teto > 0 ? esc(teto) : ''}">${status}${maximaSpan}</span>`;
+    }
+    if (teto > 0){
+      return `<span class="num pos-teto" data-label="Preço teto"><button type="button" class="teto-value" data-ticker="${esc(ticker)}">${fmtMoney(teto)}</button>${status}${maximaSpan}</span>`;
+    }
+    return `<span class="num pos-teto" data-label="Preço teto"><button type="button" class="teto-open" data-ticker="${esc(ticker)}">definir teto</button>${maximaSpan}</span>`;
   }
 
   // Valor da posição (quantidade × cotação) e, abaixo, o capital aplicado no preço médio.
@@ -4303,7 +4408,7 @@ const OptMath = (function(){
             <span class="num pos-atual" data-label="Preço atual">${fmtMoney(q.regularMarketPrice)}</span>
             ${posTotalCell(p.qty, p.avgPrice, q.regularMarketPrice)}
             ${tetoCell(ticker, q.regularMarketPrice)}
-            <span class="num pos-retorno-cell ${retClass}">${fmtPct(retPct)} · ${fmtMoneySigned(atual - investido)}</span>
+            <span class="num pos-retorno-cell ${retClass}"><span class="pos-ret-pct">${fmtPct(retPct)}</span><span class="pos-ret-rs">${fmtMoneySigned(atual - investido)}</span></span>
           `;
         } else {
           temCotacaoParcial = true;
@@ -4315,7 +4420,7 @@ const OptMath = (function(){
             <span class="num pos-atual" data-label="Preço atual">···</span>
             ${posTotalCell(p.qty, p.avgPrice, null)}
             ${tetoCell(ticker, null)}
-            <span class="num pos-retorno-cell">···</span>
+            <span class="num pos-retorno-cell"><span class="pos-ret-pct">···</span></span>
           `;
         }
         positionsContainer.appendChild(row);
@@ -4344,7 +4449,10 @@ const OptMath = (function(){
 
     if (tetoFoco){
       const inp = Array.from(positionsContainer.querySelectorAll('.teto-input')).find(el => el.dataset.ticker === tetoFoco.t);
-      if (inp){ inp.value = tetoFoco.v; inp.focus(); }
+      if (inp){ inp.value = tetoFoco.v; if (document.activeElement !== inp) inp.focus(); }
+    } else if (tetoEditing){
+      const inp = Array.from(positionsContainer.querySelectorAll('.teto-input')).find(el => el.dataset.ticker === tetoEditing);
+      if (inp && document.activeElement !== inp) inp.focus();
     }
 
     const sortedTx = transactions.slice().sort((a, b)=> (b.date || '').localeCompare(a.date || '') || b.id - a.id);
@@ -4742,17 +4850,40 @@ const OptMath = (function(){
     renderPortfolio();
   }
 
+  positionsContainer.addEventListener('click', (e)=>{
+    const btn = e.target.closest && e.target.closest('.teto-open, .teto-value');
+    if (!btn) return;
+    tetoEditing = btn.dataset.ticker;
+    renderPortfolio();
+  });
   positionsContainer.addEventListener('change', (e)=>{
     const el = e.target;
     if (!el.classList || !el.classList.contains('teto-input')) return;
     const v = parseFloat(el.value);
     if (isFinite(v) && v > 0) tetos[el.dataset.ticker] = v; else delete tetos[el.dataset.ticker];
+    tetoEditing = null;
     queueSave();
+    renderPortfolio();
+  });
+  positionsContainer.addEventListener('focusout', (e)=>{
+    const el = e.target;
+    if (!el.classList || !el.classList.contains('teto-input')) return;
+    if (tetoEditing !== el.dataset.ticker) return;
+    tetoEditing = null;
     renderPortfolio();
   });
   positionsContainer.addEventListener('keydown', (e)=>{
     if (e.key === 'Enter' && e.target.classList && e.target.classList.contains('teto-input')) e.target.blur();
   });
+  const despHowBtn = document.getElementById('despHowBtn');
+  const despHow = document.getElementById('despHow');
+  if (despHowBtn && despHow){
+    despHowBtn.addEventListener('click', ()=>{
+      const open = despHow.hidden;
+      despHow.hidden = !open;
+      despHowBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+  }
   pAddBtn.addEventListener('click', addTransaction);
   [pTickerInput, pQtyInput, pPriceInput].forEach(el=>{
     el.addEventListener('keydown', (e)=>{ if (e.key === 'Enter') addTransaction(); });
