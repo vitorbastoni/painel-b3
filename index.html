@@ -774,10 +774,12 @@
   .sales-year .sales-total-value.down{color:var(--red);}
   .sales-year .sales-total-value.flat{color:var(--text-muted);}
   .sales-year-prov{font-family:var(--font-mono);font-size:12px;line-height:1.45;color:var(--text);}
-  .prov-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 6px;}
-  .prov-actions button{background:var(--surface);border:1px solid var(--border);color:var(--text);border-radius:8px;height:34px;padding:0 12px;cursor:pointer;font-family:var(--font-display);font-size:13px;font-weight:500;}
+  .prov-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0;}
+  .prov-actions button{background:var(--surface-2);border:1px solid var(--border);color:var(--text);border-radius:8px;height:34px;padding:0 12px;cursor:pointer;font-family:var(--font-display);font-size:13px;font-weight:500;}
   .prov-actions button:hover{border-color:var(--amber);color:var(--amber);}
-  .prov-hint{font-size:12px;line-height:1.45;color:var(--text-dim);margin:0 0 18px;}
+  .drawer .prov-actions{flex-direction:column;align-items:stretch;}
+  .drawer .prov-actions button{width:100%;height:auto;padding:11px;text-align:center;}
+  .prov-hint{font-size:12px;line-height:1.45;color:var(--text-dim);margin:0 0 12px;}
   .desp-note{font-size:12.5px;line-height:1.55;color:var(--text-dim);margin:-8px 0 16px;}
   .desp-chart{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:12px 14px 10px;margin-bottom:12px;}
   .desp-legend{display:flex;gap:16px;margin-top:6px;font-size:12px;color:var(--text-muted);}
@@ -1318,12 +1320,6 @@
         </div>
         <span class="sales-total-value" id="salesYearValue">—</span>
       </div>
-      <div class="prov-actions">
-        <button type="button" id="provImportBtn">Importar proventos (.xlsx)</button>
-        <button type="button" id="provClearBtn">Limpar proventos</button>
-        <input type="file" id="provImportInput" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" multiple hidden>
-      </div>
-      <p class="prov-hint" id="provStatus">Relatório “Proventos Recebidos” da Área do Investidor, um arquivo por ano. Vários arquivos de uma vez. Importar o mesmo arquivo de novo não duplica.</p>
       <div class="table-wrap" id="salesTableWrap">
         <div class="sale-row sale-head">
           <span>Data</span>
@@ -1340,7 +1336,7 @@
 
     <div class="tab-panel" id="tabDesempenho" hidden>
       <h3 class="tx-title" id="despTitle" style="margin-top:0;">Desempenho no ano</h3>
-      <p class="desp-note">Método: Dietz modificada. O resultado em R$ junta a variação de valor, o ganho das vendas do ano e os proventos recebidos. O percentual dá mais peso ao dinheiro que ficou mais tempo aplicado. O início é o custo médio em 31/12 do ano anterior e o final é a cotação de hoje. Compras entram como aporte; vendas e proventos, como resgate. O mesmo capital no CDI usa essa mesma base. No gráfico, o valor final entra só no último ponto. Prejuízos não realizados (ações em carteira abaixo do custo) não entram no cálculo.</p>
+      <p class="desp-note">Método: Dietz modificada. O resultado em R$ junta a variação de valor, o ganho das vendas do ano e os proventos recebidos, e desconta o imposto estimado dessas vendas — o mesmo da aba Vendas, apurado mês a mês, sem compensar prejuízos de meses anteriores. O percentual dá mais peso ao dinheiro que ficou mais tempo aplicado e já é líquido desse imposto, como o último ponto do gráfico e a comparação com o CDI. O início é o custo médio em 31/12 do ano anterior e o final é a cotação de hoje. Compras entram como aporte; vendas e proventos, como resgate. O mesmo capital no CDI usa essa mesma base. No gráfico, o valor final entra só no último ponto. Prejuízos não realizados (ações em carteira abaixo do custo) não entram no cálculo.</p>
       <div class="market-summary" id="despSummary">
         <div class="summary-card">
           <span class="summary-label">Resultado da carteira</span>
@@ -1547,6 +1543,16 @@
       <input type="file" id="importBackupInput" accept="application/json" style="display:none;">
       <button class="save-btn" id="importBackupBtn" style="margin-top:10px;background:var(--surface-2);color:var(--text);border:1px solid var(--border);">Importar backup (.json)</button>
       <p>U_M</p>
+    </div>
+
+    <div style="margin-top:28px;padding-top:20px;border-top:1px solid var(--border-soft);">
+      <h2 style="font-size:15px;">Proventos</h2>
+      <p class="prov-hint" id="provStatus">Relatório “Proventos Recebidos” da Área do Investidor, um arquivo por ano. Vários arquivos de uma vez. Importar o mesmo arquivo de novo não duplica.</p>
+      <div class="prov-actions">
+        <button type="button" id="provImportBtn">Importar proventos (.xlsx)</button>
+        <button type="button" id="provClearBtn">Limpar proventos</button>
+        <input type="file" id="provImportInput" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" multiple hidden>
+      </div>
     </div>
   </div>
 
@@ -3821,8 +3827,17 @@ const OptMath = (function(){
     const resultado = e.total - b.total - cf;
     const denom = b.total + weighted;
     return {
-      resultado, bmv: b.total, emv: e.total, sem: e.sem, flows,
+      resultado, denom, bmv: b.total, emv: e.total, sem: e.sem, flows,
       pct: denom > 0.5 ? (resultado / denom) * 100 : null
+    };
+  }
+  // Tira o imposto estimado do ano (Vendas, mês a mês) do resultado e do percentual Dietz.
+  function despAposImposto(calc, imposto){
+    const tax = (typeof imposto === 'number' && isFinite(imposto)) ? imposto : 0;
+    const resultado = calc.resultado - tax;
+    return {
+      resultado, pct: calc.denom > 0.5 ? (resultado / calc.denom) * 100 : null,
+      bmv: calc.bmv, flows: calc.flows, sem: calc.sem, denom: calc.denom, imposto: tax
     };
   }
 
@@ -3977,7 +3992,8 @@ const OptMath = (function(){
       despVsSubEl.textContent = '';
       return;
     }
-    const total = despCalc(hoje, true);
+    const imposto = impostoEstimadoAno(ano);
+    const total = despAposImposto(despCalc(hoje, true), imposto);
     despCarteiraRsEl.textContent = fmtMoneySigned(total.resultado);
     despCarteiraRsEl.className = 'summary-value ' + despSignClass(total.resultado);
     setChangeText(despCarteiraPctEl, total.pct == null ? 0 : total.pct, total.pct == null ? '—' : fmtPct(total.pct));
@@ -3992,8 +4008,9 @@ const OptMath = (function(){
       const fim = despMonthEnd(ano, m, hoje);
       const noFim = m === mesAtual;
       const c = despCalc(fim, noFim);
+      const cart = noFim ? despAposImposto(c, imposto).pct : c.pct;
       const cdiPct = cdiAno.status === 'ok' ? (cdiAno.factorOn(fim) - 1) * 100 : null;
-      pontos.push({ label: DESP_MESES[m - 1], cart: c.pct, cdi: cdiPct });
+      pontos.push({ label: DESP_MESES[m - 1], cart: cart, cdi: cdiPct });
     }
     despChartBox.hidden = false;
     drawDespChart(pontos);
@@ -4340,6 +4357,16 @@ const OptMath = (function(){
       + (rBdr > 0 ? rBdr * SALES_TAX_RATE : 0)
       + (rFii > 0 ? rFii * FII_TAX_RATE : 0)
       + (rEtf > 0 ? rEtf * ETF_TAX_RATE : 0);
+  }
+
+  // O mesmo imposto do card do ano em Vendas: vendas de ações, BDRs, FIIs e ETFs
+  // do ano, somadas mês a mês, sem carregar prejuízo de um mês para outro.
+  function impostoEstimadoAno(ano){
+    const doAno = computeSalesLog().filter(sv => String(sv.date || '').slice(0, 4) === String(ano)
+      && (isAcaoTicker(sv.ticker) || isBdrTicker(sv.ticker) || isFiiTicker(sv.ticker) || isEtfTicker(sv.ticker)));
+    const porMes = {};
+    doAno.forEach(sv => { (porMes[sv.date.slice(0, 7)] = porMes[sv.date.slice(0, 7)] || []).push(sv); });
+    return Object.keys(porMes).reduce((acc, m) => acc + impostoDoMes(porMes[m]), 0);
   }
 
   function currentMonthStr(){
