@@ -788,6 +788,15 @@
   .desp-aportes-nums{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:12px;}
   .desp-aportes-nums .summary-value{font-size:18px;}
   .desp-bolso-note{font-size:12px;line-height:1.4;color:var(--text-dim);margin:12px 0 0;}
+  .desp-dist{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:14px 18px 16px;margin:12px 0 8px;}
+  .desp-dist-body{display:flex;align-items:center;gap:28px;margin-top:14px;}
+  .desp-dist svg{width:196px;height:196px;flex-shrink:0;}
+  .desp-dist-legend{list-style:none;margin:0;padding:0;flex:0 1 auto;min-width:0;display:flex;flex-direction:column;gap:8px;}
+  .desp-dist-legend li{display:grid;grid-template-columns:12px 72px 58px auto;gap:8px 12px;align-items:baseline;font-size:13.5px;}
+  .desp-dist-swatch{width:12px;height:12px;border-radius:3px;align-self:center;}
+  .desp-dist-legend .tk{font-weight:600;color:var(--amber);}
+  .desp-dist-legend .pct,.desp-dist-legend .val{font-family:var(--font-mono);font-size:12.5px;color:var(--text);white-space:nowrap;}
+  .desp-dist-legend .val{text-align:right;}
   .sales-bar{height:8px;border-radius:100px;background:var(--surface-2);border:1px solid var(--border);overflow:hidden;margin:4px 0 2px;}
   .sales-bar-fill{height:100%;width:0;background:var(--green);border-radius:100px;transition:width .25s ease;}
   .sales-bar-fill.warn{background:var(--amber);}
@@ -805,6 +814,9 @@
     .sale-row{grid-template-columns:70px 1fr 130px;}
     .sale-row .sale-qty, .sale-row .sale-price, .sale-row .sale-avg{display:none;}
     .desp-aportes-nums{grid-template-columns:1fr;}
+    .desp-dist-body{flex-direction:column;align-items:stretch;gap:14px;}
+    .desp-dist svg{width:210px;height:210px;margin:0 auto;}
+    .desp-dist-legend li{grid-template-columns:12px minmax(0,1fr) auto auto;gap:6px 8px;}
   }
 
   /* ---------- Identidade visual VB (navy + dourado, cores sólidas) ---------- */
@@ -1389,6 +1401,14 @@
         </div>
         <p class="desp-bolso-note">Considera que vendas e proventos foram reinvestidos.</p>
       </div>
+      <div class="desp-dist" id="despDist">
+        <span class="summary-label">Distribuição da carteira</span>
+        <div class="desp-dist-body" id="despDistBody" hidden>
+          <svg id="despDistSvg" viewBox="0 0 200 200" role="img" aria-label="Distribuição da carteira por valor de mercado"></svg>
+          <ul class="desp-dist-legend" id="despDistLegend"></ul>
+        </div>
+        <p class="desp-bolso-note" id="despDistNote"></p>
+      </div>
     </div>
 
     <div class="tab-panel" id="tabOpcoes" hidden>
@@ -1799,6 +1819,10 @@ const OptMath = (function(){
   const despVendidoEl = document.getElementById('despVendido');
   const despLiquidoEl = document.getElementById('despLiquido');
   const despBolsoEl = document.getElementById('despBolso');
+  const despDistBody = document.getElementById('despDistBody');
+  const despDistSvg = document.getElementById('despDistSvg');
+  const despDistLegend = document.getElementById('despDistLegend');
+  const despDistNote = document.getElementById('despDistNote');
   const despCarteiraRsEl = document.getElementById('despCarteiraRs');
   const despCarteiraPctEl = document.getElementById('despCarteiraPct');
   const despCdiPctEl = document.getElementById('despCdiPct');
@@ -3959,6 +3983,69 @@ const OptMath = (function(){
     despBolsoEl.className = 'summary-value ' + despSignClass(bolso);
   }
 
+  // Peso de cada posição pelo valor de mercado já em memória (quantidade × cotação).
+  // Sem cotação, usa o custo e avisa. Não consulta a brapi.
+  const DIST_COLORS = ['#D4AF5A','#3FE09B','#5AA9E6','#E07A5F','#C4B5FD','#F2CC8F','#7DCFB6','#E8A0BF','#8ECAE6','#B5C99A'];
+  function renderDistribuicao(){
+    if (!despDistSvg) return;
+    const pos = computePositions();
+    const slices = [];
+    const sem = [];
+    Object.keys(pos).forEach(t => {
+      const p = pos[t];
+      if (!(p.qty > 0)) return;
+      const q = quotes[t];
+      const mkt = q && typeof q.regularMarketPrice === 'number' && isFinite(q.regularMarketPrice) && q.regularMarketPrice > 0
+        ? q.regularMarketPrice : null;
+      const value = mkt != null
+        ? mkt * p.qty
+        : (typeof p.avgPrice === 'number' && isFinite(p.avgPrice) ? p.avgPrice : 0) * p.qty;
+      if (!(value > 0)) return;
+      if (mkt == null) sem.push(t);
+      slices.push({ t, value, custo: mkt == null });
+    });
+    slices.sort((a, b) => b.value - a.value || a.t.localeCompare(b.t));
+    const total = slices.reduce((s, x) => s + x.value, 0);
+    if (!slices.length || !(total > 0)){
+      despDistBody.hidden = true;
+      despDistSvg.innerHTML = '';
+      despDistLegend.innerHTML = '';
+      despDistNote.textContent = 'Nenhuma posição em carteira.';
+      return;
+    }
+    const r = 68;
+    const C = 2 * Math.PI * r;
+    let offset = 0;
+    const rings = slices.map((s, i) => {
+      const len = (s.value / total) * C;
+      const gap = slices.length > 1 ? Math.min(2.2, len * 0.12) : 0;
+      const dash = Math.max(0.4, len - gap);
+      const color = DIST_COLORS[i % DIST_COLORS.length];
+      const ring = '<circle cx="100" cy="100" r="' + r + '" fill="none" stroke="' + color + '" stroke-width="26"'
+        + ' stroke-linecap="butt" stroke-dasharray="' + dash.toFixed(3) + ' ' + (C - dash).toFixed(3) + '"'
+        + ' stroke-dashoffset="' + (-offset).toFixed(3) + '" transform="rotate(-90 100 100)">'
+        + '<title>' + esc(s.t) + ' ' + fmtMoney(s.value) + '</title></circle>';
+      offset += len;
+      s.color = color;
+      return ring;
+    }).join('');
+    despDistSvg.innerHTML = rings
+      + '<text x="100" y="96" text-anchor="middle" fill="var(--text-dim)" font-size="11" font-family="Montserrat,sans-serif">Total</text>'
+      + '<text x="100" y="114" text-anchor="middle" fill="var(--text)" font-size="12" font-weight="600" font-family="IBM Plex Mono,monospace">' + esc(fmtMoney(total)) + '</text>';
+    despDistLegend.innerHTML = slices.map(s => {
+      const pct = (s.value / total) * 100;
+      const pctTxt = pct.toLocaleString('pt-BR', { minimumFractionDigits:1, maximumFractionDigits:1 }) + '%';
+      return '<li><span class="desp-dist-swatch" style="background:' + s.color + '"></span>'
+        + '<span class="tk">' + esc(s.t) + '</span>'
+        + '<span class="pct">' + pctTxt + '</span>'
+        + '<span class="val">' + fmtMoney(s.value) + '</span></li>';
+    }).join('');
+    despDistBody.hidden = false;
+    despDistNote.textContent = sem.length
+      ? 'Sem cotação de ' + sem.join(', ') + ': o peso usa o custo (quantidade × preço médio).'
+      : '';
+  }
+
   function renderDesempenho(){
     if (!despCarteiraRsEl) return;
     const ano = despAno();
@@ -3966,6 +4053,7 @@ const OptMath = (function(){
     const start = ano + '-01-01';
     despTitleEl.textContent = 'Desempenho em ' + ano;
     renderAportes(ano, hoje);
+    renderDistribuicao();
     const pos0 = despReplay(start, false);
     const posHoje = despReplay(hoje, true);
     const aberto = Object.keys(pos0).some(t => pos0[t].qty > 0) || Object.keys(posHoje).some(t => posHoje[t].qty > 0);
