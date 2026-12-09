@@ -659,8 +659,11 @@
     gap:10px;
     font-size:13.5px;
   }
-  .pos-row{grid-template-columns:1fr 70px 110px 110px 228px 168px;}
+  .pos-row{grid-template-columns:minmax(120px,1fr) 56px 96px 100px 150px 190px 172px;}
   .pos-retorno-cell{white-space:nowrap;}
+  .pos-total{display:flex;flex-direction:column;align-items:flex-end;gap:2px;line-height:1.25;}
+  .pos-total-val{font-weight:600;white-space:nowrap;}
+  .pos-total-inv{font-family:var(--font-display);font-size:11px;font-weight:500;color:var(--text-dim);white-space:nowrap;}
   .pos-teto{display:flex;flex-direction:column;align-items:flex-end;gap:3px;}
   .teto-input{width:100px;background:var(--bg);border:1px solid var(--border);color:var(--text);font-family:var(--font-mono);font-size:12.5px;padding:6px 8px;border-radius:6px;outline:none;text-align:right;}
   .teto-input::placeholder{color:var(--text-dim);}
@@ -695,15 +698,19 @@
   .tx-type.venda{color:var(--red);background:var(--red-soft);}
   .tx-empty{padding:24px 16px;color:var(--text-dim);font-size:13px;text-align:center;}
 
-  @media (max-width:640px){
-    /* Posições: cada ativo vira um mini-cartão de 2 linhas (ticker + retorno / qtd, médio, atual) */
+  @media (max-width:1000px){
+    /* Abaixo disso a tabela de 7 colunas não cabe: cada ativo vira um cartão. */
     .pos-head{display:none;}
     .pos-row:not(.pos-head){grid-template-columns:repeat(3,1fr);gap:6px 10px;padding:12px 16px;}
     .pos-row:not(.pos-head) > :nth-child(1){grid-column:1;grid-row:1;font-size:15px;}
-    .pos-row:not(.pos-head) > :nth-child(6){grid-column:2 / 4;grid-row:1;text-align:right;font-size:13.5px;}
-    .pos-row:not(.pos-head) > :nth-child(5){grid-column:1 / 4;grid-row:3;flex-direction:row;align-items:center;justify-content:flex-start;flex-wrap:wrap;gap:4px 10px;}
-    .pos-row:not(.pos-head) > :nth-child(5) .teto-52w{text-align:left;}
-    .pos-row:not(.pos-head) > :nth-child(5)::before{content:attr(data-label);font-family:var(--font-mono);font-size:10.5px;font-weight:500;color:var(--text-dim);text-transform:uppercase;letter-spacing:0.06em;}
+    .pos-row:not(.pos-head) > :nth-child(7){grid-column:2 / 4;grid-row:1;text-align:right;font-size:13.5px;}
+    .pos-row:not(.pos-head) > :nth-child(5){grid-column:1 / 4;grid-row:3;display:grid;grid-template-columns:auto 1fr;justify-items:end;align-items:center;text-align:right;gap:1px 10px;}
+    .pos-row:not(.pos-head) > :nth-child(5)::before{content:attr(data-label);grid-column:1;grid-row:1 / span 2;justify-self:start;align-self:center;font-family:var(--font-mono);font-size:10.5px;font-weight:500;color:var(--text-dim);text-transform:uppercase;letter-spacing:0.06em;}
+    .pos-row:not(.pos-head) > :nth-child(5) .pos-total-val,
+    .pos-row:not(.pos-head) > :nth-child(5) .pos-total-inv{grid-column:2;}
+    .pos-row:not(.pos-head) > :nth-child(6){grid-column:1 / 4;grid-row:4;flex-direction:row;align-items:center;justify-content:flex-start;flex-wrap:wrap;gap:4px 10px;}
+    .pos-row:not(.pos-head) > :nth-child(6) .teto-52w{text-align:left;}
+    .pos-row:not(.pos-head) > :nth-child(6)::before{content:attr(data-label);font-family:var(--font-mono);font-size:10.5px;font-weight:500;color:var(--text-dim);text-transform:uppercase;letter-spacing:0.06em;}
     .pos-row:not(.pos-head) > :nth-child(2){grid-column:1;grid-row:2;text-align:left;}
     .pos-row:not(.pos-head) > :nth-child(3){grid-column:2;grid-row:2;text-align:left;}
     .pos-row:not(.pos-head) > :nth-child(4){grid-column:3;grid-row:2;text-align:right;}
@@ -712,6 +719,9 @@
       font-family:var(--font-mono);font-size:10.5px;font-weight:500;
       color:var(--text-dim);text-transform:uppercase;letter-spacing:0.06em;
     }
+  }
+
+  @media (max-width:640px){
     /* Transações: oculta Qtd/Preço (cabeçalho e linhas) e dá espaço ao Total e ao botão remover */
     .tx-row{grid-template-columns:76px 56px minmax(0,1fr) auto 24px;gap:6px;padding:12px;}
     /* Indicadores e resumo da Carteira: duas colunas ocupando a largura toda, em vez de cards estreitos à esquerda */
@@ -1186,6 +1196,7 @@
           <span class="num">Qtd</span>
           <span class="num">Preço médio</span>
           <span class="num">Preço atual</span>
+          <span class="num">Total</span>
           <span class="num">Preço teto</span>
           <span class="num">Retorno</span>
         </div>
@@ -4127,6 +4138,13 @@ const OptMath = (function(){
     return `<span class="num pos-teto" data-label="Preço teto"><input type="number" class="teto-input" data-ticker="${esc(ticker)}" placeholder="Teto" step="0.01" min="0" value="${teto > 0 ? esc(teto) : ''}">${status}<span class="teto-52w" title="Máxima de 52 semanas e distância do preço atual">${maxima}</span></span>`;
   }
 
+  // Valor da posição (quantidade × cotação) e, abaixo, o capital aplicado no preço médio.
+  function posTotalCell(qty, avgPrice, price){
+    const investido = (typeof avgPrice === 'number' && typeof qty === 'number') ? avgPrice * qty : null;
+    const atual = (price != null && typeof qty === 'number') ? price * qty : null;
+    return `<span class="num pos-total" data-label="Total"><span class="pos-total-val">${atual != null ? fmtMoney(atual) : '···'}</span><span class="pos-total-inv">Investido ${fmtMoney(investido)}</span></span>`;
+  }
+
   function renderPortfolio(){
     // o painel redesenha a lista a cada atualização de cotações: preserva o que está sendo digitado
     const ae = document.activeElement;
@@ -4178,6 +4196,7 @@ const OptMath = (function(){
             <span class="num" data-label="Qtd">${esc(p.qty)}</span>
             <span class="num" data-label="Preço médio">${fmtMoney(p.avgPrice)}</span>
             <span class="num pos-atual" data-label="Preço atual">${fmtMoney(q.regularMarketPrice)}</span>
+            ${posTotalCell(p.qty, p.avgPrice, q.regularMarketPrice)}
             ${tetoCell(ticker, q.regularMarketPrice)}
             <span class="num pos-retorno-cell ${retClass}">${fmtPct(retPct)} · ${fmtMoneySigned(atual - investido)}</span>
           `;
@@ -4189,6 +4208,7 @@ const OptMath = (function(){
             <span class="num" data-label="Qtd">${esc(p.qty)}</span>
             <span class="num" data-label="Preço médio">${fmtMoney(p.avgPrice)}</span>
             <span class="num pos-atual" data-label="Preço atual">···</span>
+            ${posTotalCell(p.qty, p.avgPrice, null)}
             ${tetoCell(ticker, null)}
             <span class="num pos-retorno-cell">···</span>
           `;
