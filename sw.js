@@ -4,7 +4,7 @@
    sempre buscados na rede e nunca gravados neste cache. */
 'use strict';
 
-var VERSION = '20';
+var VERSION = '21';
 var SHELL_CACHE = 'painel-b3-shell-v' + VERSION;
 
 var SHELL = [
@@ -24,6 +24,7 @@ var SHELL = [
 function isLiveDataHost(hostname) {
   var h = String(hostname || '').toLowerCase();
   if (h === 'brapi.dev' || h.endsWith('.brapi.dev')) return true;
+  if (h === 'hgbrasil.com' || h.endsWith('.hgbrasil.com')) return true;
   if (h === 'brasilapi.com.br' || h.endsWith('.brasilapi.com.br')) return true;
   if (h === 'anbima.com.br' || h.endsWith('.anbima.com.br')) return true;
   if (h === 'bcb.gov.br' || h.endsWith('.bcb.gov.br')) return true;
