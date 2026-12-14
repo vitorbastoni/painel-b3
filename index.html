@@ -549,6 +549,22 @@
     font-family:var(--font-display);font-weight:600;font-size:14px;
     padding:11px;border-radius:8px;cursor:pointer;
   }
+  .drawer .set-sec{margin-top:22px;padding-top:16px;border-top:1px solid var(--border-soft);}
+  .drawer .set-sec h2{margin:0 0 10px;font-size:15px;}
+  .drawer .set-sec .save-btn{margin-top:10px;}
+  .drawer .hint.line{margin:6px 0 0;font-size:12px;line-height:1.35;}
+  .secret-row{display:flex;gap:8px;align-items:center;}
+  .secret-row input{flex:1;min-width:0;width:auto;}
+  .eye-btn{flex:0 0 auto;height:40px;padding:0 10px;border-radius:8px;border:1px solid var(--border);background:var(--surface-2);color:var(--text-dim);cursor:pointer;}
+  .eye-btn:hover,.eye-btn[aria-pressed="true"]{color:var(--amber);border-color:var(--amber);}
+  .qbar{margin:0 0 12px;}
+  .qbar-top{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--text);}
+  .qbar-track{height:8px;margin-top:6px;border-radius:100px;background:var(--surface-2);border:1px solid var(--border);overflow:hidden;}
+  .qbar-fill{height:100%;border-radius:100px;width:0;}
+  .qbar-fill.ok{background:var(--green);}
+  .qbar-fill.warn{background:var(--amber);}
+  .qbar-fill.full{background:var(--red);}
+  .qbar-note{margin:4px 0 0;font-size:12px;line-height:1.35;color:var(--text-dim);}
   .drawer .close-x{
     position:absolute;top:22px;right:22px;
     background:none;border:none;color:var(--text-muted);
@@ -1554,61 +1570,70 @@
   <div class="drawer" id="drawer">
     <button class="close-x" id="closeDrawer">✕</button>
     <h2>Configurações</h2>
-    <p class="hint">
-      Os preços de todos os ativos chegam numa lista só da <strong>brapi.dev</strong> (sem token).
-      Em pregão (dias úteis, cerca de 10h–18h de Brasília) essa lista vale 30 minutos. Fora do pregão
-      e no fim de semana o painel reaproveita a última cotação e só busca outra se ela for anterior
-      ao último fechamento. P/L, LPA e a máxima de 52 semanas saem no máximo uma vez por semana.
-      O histórico de 30 dias e o Ibovespa usam a HG quando a chave está preenchida. A brapi fica
-      limitada ao saldo do ciclo dividido pelos dias que faltam; a HG, a 30 consultas por dia.
-      Se as duas esgotarem, a última cotação continua na tela, com o horário. Consumo e planos em
-      <a href="https://brapi.dev/dashboard" target="_blank" rel="noopener">brapi.dev/dashboard</a>.
+    <button type="button" class="desp-how" id="consultasHowBtn" aria-expanded="false" aria-controls="consultasHow">ⓘ Como funcionam as consultas</button>
+    <p class="hint" id="consultasHow" hidden>
+      Os preços vêm da lista da brapi, reaproveitada por 30 minutos no pregão e, fora dele, até o próximo fechamento.
+      P/L, LPA e a máxima de 52 semanas saem no máximo uma vez por semana. O Ibovespa e o histórico de 30 dias usam a HG:
+      no pregão, 16 das 30 consultas do dia ficam reservadas ao Ibovespa (a cada 30 minutos) e o histórico só usa o que sobra.
+      Fora do pregão essa reserva é liberada. O dólar futuro (WDO) é consultado uma vez por dia em Brasília, inclusive no Atualizar agora.
+      Se a cota acabar, a última cotação continua na tela com o horário.
+      <a href="https://brapi.dev/dashboard" target="_blank" rel="noopener">brapi.dev/dashboard</a>
     </p>
-    <label for="tokenInput">Token da API (opcional)</label>
-    <input type="text" id="tokenInput" placeholder="Cole seu token aqui">
-    <p class="hint" id="quotaInfo" style="margin:8px 0 0;"></p>
 
-    <label for="hgKeyInput">Chave HG Brasil</label>
-    <input type="password" id="hgKeyInput" placeholder="Só neste navegador" autocomplete="off">
-    <button type="button" class="save-btn" id="hgTestBtn" style="margin-top:10px;background:var(--surface-2);color:var(--text);border:1px solid var(--border);">Testar chave</button>
-    <p class="hint" id="hgTestStatus" style="margin:8px 0 0;">A HG libera o navegador com format=json-cors para o domínio cadastrado na chave (vitorbastoni.github.io). Nada é gravado no repositório.</p>
+    <section class="set-sec">
+      <h2>Consumo de consultas</h2>
+      <div id="quotaBars"></div>
+    </section>
 
-    <label for="quotaRenewInput">Dia de renovação da cota brapi</label>
-    <input type="number" id="quotaRenewInput" min="1" max="28" step="1" value="1">
-    <p class="hint" style="margin:8px 0 0;">O painel divide o saldo do mês pelos dias que faltam até esse dia. Padrão: dia 1.</p>
+    <section class="set-sec">
+      <h2>Fontes de dados</h2>
+      <label for="tokenInput">Token da brapi (opcional)</label>
+      <div class="secret-row">
+        <input type="password" id="tokenInput" placeholder="Cole seu token aqui" autocomplete="off">
+        <button type="button" class="eye-btn" data-eye="tokenInput" aria-label="Mostrar token" aria-pressed="false">ver</button>
+      </div>
+      <p class="hint line">Opcional: a lista pública atualiza os preços.</p>
 
-    <label for="intervalSelect">Frequência de atualização</label>
-    <select id="intervalSelect">
-      <option value="300">A cada 5 minutos</option>
-      <option value="600" selected>A cada 10 minutos</option>
-      <option value="900">A cada 15 minutos</option>
-      <option value="1800">A cada 30 minutos</option>
-    </select>
+      <label for="hgKeyInput">Chave HG Brasil</label>
+      <div class="secret-row">
+        <input type="password" id="hgKeyInput" placeholder="Só neste navegador" autocomplete="off">
+        <button type="button" class="eye-btn" data-eye="hgKeyInput" aria-label="Mostrar chave HG" aria-pressed="false">ver</button>
+      </div>
+      <button type="button" class="save-btn" id="hgTestBtn" style="background:var(--surface-2);color:var(--text);border:1px solid var(--border);">Testar chave</button>
+      <p class="hint line" id="hgTestStatus">Domínio da chave: vitorbastoni.github.io.</p>
 
-    <button class="save-btn" id="saveSettings">Salvar</button>
+      <label for="quotaRenewInput">Dia de renovação da cota brapi</label>
+      <input type="number" id="quotaRenewInput" min="1" max="28" step="1" value="1">
+      <p class="hint line">Divide a cota do mês até essa data.</p>
+    </section>
 
-    <div style="margin-top:28px;padding-top:20px;border-top:1px solid var(--border-soft);">
-      <h2 style="font-size:15px;">Backup dos dados</h2>
-      <p class="hint">
-        Este painel salva automaticamente no navegador deste computador (armazenamento local).
-        Para levar seus dados a outro navegador/computador, ou para ter uma cópia de segurança,
-        exporte um arquivo de backup e guarde-o. Importe esse arquivo aqui para restaurar.
-      </p>
+    <section class="set-sec">
+      <h2>Atualização</h2>
+      <label for="intervalSelect">Frequência de atualização</label>
+      <select id="intervalSelect">
+        <option value="300">A cada 5 minutos</option>
+        <option value="600" selected>A cada 10 minutos</option>
+        <option value="900">A cada 15 minutos</option>
+        <option value="1800">A cada 30 minutos</option>
+      </select>
+      <p class="hint line">Só busca o que estiver vencido e na cota.</p>
+    </section>
+
+    <section class="set-sec">
+      <h2>Backup e proventos</h2>
+      <p class="hint line">Exporta ou restaura a carteira neste navegador.</p>
       <button class="save-btn" id="exportBackupBtn" style="background:var(--surface-2);color:var(--text);border:1px solid var(--border);">Exportar backup (.json)</button>
       <input type="file" id="importBackupInput" accept="application/json" style="display:none;">
-      <button class="save-btn" id="importBackupBtn" style="margin-top:10px;background:var(--surface-2);color:var(--text);border:1px solid var(--border);">Importar backup (.json)</button>
-      <p>U_M</p>
-    </div>
-
-    <div style="margin-top:28px;padding-top:20px;border-top:1px solid var(--border-soft);">
-      <h2 style="font-size:15px;">Proventos</h2>
-      <p class="prov-hint" id="provStatus">Relatório “Proventos Recebidos” da Área do Investidor, um arquivo por ano. Vários arquivos de uma vez. Importar o mesmo arquivo de novo não duplica.</p>
+      <button class="save-btn" id="importBackupBtn" style="background:var(--surface-2);color:var(--text);border:1px solid var(--border);">Importar backup (.json)</button>
+      <p class="hint line" id="provStatus">“Proventos Recebidos”, um arquivo por ano.</p>
       <div class="prov-actions">
         <button type="button" id="provImportBtn">Importar proventos (.xlsx)</button>
         <button type="button" id="provClearBtn">Limpar proventos</button>
         <input type="file" id="provImportInput" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" multiple hidden>
       </div>
-    </div>
+    </section>
+
+    <button class="save-btn" id="saveSettings">Salvar</button>
   </div>
 
 <script>
@@ -1900,7 +1925,7 @@ const OptMath = (function(){
   const drawerBackdrop = document.getElementById('drawerBackdrop');
   const closeDrawer = document.getElementById('closeDrawer');
   const tokenInput = document.getElementById('tokenInput');
-  const quotaInfoEl = document.getElementById('quotaInfo');
+  const quotaInfoEl = document.getElementById('quotaBars');
   const intervalSelect = document.getElementById('intervalSelect');
   const saveSettings = document.getElementById('saveSettings');
 
@@ -2025,6 +2050,7 @@ const OptMath = (function(){
   const HG_QUOTA_KEY = 'painelB3_hg_cota_v1';
   const QUOTA_MONTHLY = 1000;
   const HG_DAILY_CAP = 30;
+  const HG_IBOV_RESERVE = 16;
   let quotaRenewDay = 1;
   let hgKey = '';
   function normRenewDay(v){
@@ -2088,31 +2114,68 @@ const OptMath = (function(){
     let d = null;
     try{ d = JSON.parse(localStorage.getItem(HG_QUOTA_KEY)); }catch(e){}
     const day = spDayStr(Date.now());
-    const n = d && typeof d.dayCount === 'number' && isFinite(d.dayCount) && d.dayCount >= 0 ? d.dayCount : 0;
-    const q = { day: day, dayCount: (d && d.day === day) ? n : 0 };
-    return q;
+    const same = d && d.day === day;
+    const n = v => (typeof v === 'number' && isFinite(v) && v >= 0) ? v : 0;
+    return { day: day, dayCount: same ? n(d.dayCount) : 0, ibovCount: same ? n(d.ibovCount) : 0 };
   }
-  function hgCanSpend(){ return hgLoad().dayCount < HG_DAILY_CAP; }
-  function hgCount(){
+  function hgReserveLeft(){
+    if (!isMarketOpenNow()) return 0;
+    return Math.max(0, HG_IBOV_RESERVE - hgLoad().ibovCount);
+  }
+  function hgCanSpend(kind){
+    const q = hgLoad();
+    if (q.dayCount >= HG_DAILY_CAP) return false;
+    if (kind === 'history') return q.dayCount + hgReserveLeft() < HG_DAILY_CAP;
+    return true;
+  }
+  function hgCount(kind){
     const q = hgLoad();
     q.dayCount++;
+    if (kind === 'ibov') q.ibovCount++;
     try{ localStorage.setItem(HG_QUOTA_KEY, JSON.stringify(q)); }catch(e){}
     renderBrapiCount();
   }
+  function nextRenewLabel(){
+    const p = spDayStr(Date.now()).split('-').map(Number);
+    const rd = normRenewDay(quotaRenewDay);
+    let y = p[0], m = p[1];
+    if (p[2] >= rd){ m += 1; if (m > 12){ m = 1; y += 1; } }
+    return String(rd).padStart(2, '0') + '/' + String(m).padStart(2, '0') + '/' + y;
+  }
+  function quotaBar(label, used, cap, note){
+    const pct = cap > 0 ? Math.min(100, Math.round((used / cap) * 100)) : 100;
+    const cls = cap <= 0 || used >= cap ? 'full' : (used / cap >= 0.8 ? 'warn' : 'ok');
+    return '<div class="qbar"><div class="qbar-top"><span>' + label + '</span><span>'
+      + used.toLocaleString('pt-BR') + ' de ' + cap.toLocaleString('pt-BR') + '</span></div>'
+      + '<div class="qbar-track"><div class="qbar-fill ' + cls + '" style="width:' + pct + '%"></div></div>'
+      + (note ? '<p class="qbar-note">' + note + '</p>' : '') + '</div>';
+  }
   function renderBrapiCount(){
     const el = document.getElementById('brapiMonthCount');
-    if (!el) return;
+    if (el){
+      const q = quotaLoad();
+      const h = hgLoad();
+      const cap = brapiDailyCap();
+      const reserva = hgReserveLeft();
+      el.textContent = 'brapi ' + q.dayCount.toLocaleString('pt-BR') + '/' + cap.toLocaleString('pt-BR')
+        + ' hoje · ' + q.monthCount.toLocaleString('pt-BR') + '/' + QUOTA_MONTHLY.toLocaleString('pt-BR')
+        + ' mês · HG ' + h.dayCount.toLocaleString('pt-BR') + '/' + HG_DAILY_CAP + ' hoje'
+        + (reserva ? ' · ' + reserva + ' reserv. Ibov.' : '');
+    }
+    if (quotaInfoEl) renderQuotaInfo();
+  }
+  function renderQuotaInfo(){
+    if (!quotaInfoEl) return;
     const q = quotaLoad();
     const h = hgLoad();
     const cap = brapiDailyCap();
-    el.textContent = 'brapi ' + q.dayCount.toLocaleString('pt-BR') + '/' + cap.toLocaleString('pt-BR')
-      + ' hoje · ' + q.monthCount.toLocaleString('pt-BR') + '/' + QUOTA_MONTHLY.toLocaleString('pt-BR')
-      + ' mês · HG ' + h.dayCount.toLocaleString('pt-BR') + '/' + HG_DAILY_CAP + ' hoje';
-  }
-  function renderQuotaInfo(){
-    const q = quotaLoad();
-    const cap = brapiDailyCap();
-    quotaInfoEl.textContent = `brapi: ${q.dayCount.toLocaleString('pt-BR')} de ${cap.toLocaleString('pt-BR')} hoje e ${q.monthCount.toLocaleString('pt-BR')} de ${QUOTA_MONTHLY.toLocaleString('pt-BR')} neste ciclo (renova no dia ${normRenewDay(quotaRenewDay)}). HG: ${hgLoad().dayCount.toLocaleString('pt-BR')} de ${HG_DAILY_CAP} hoje. Os limites travam novas consultas; a última cotação continua na tela.`;
+    const left = hgReserveLeft();
+    const hgNote = left
+      ? left + ' de ' + HG_IBOV_RESERVE + ' ainda reservadas ao Ibovespa'
+      : 'reserva liberada fora do pregão';
+    quotaInfoEl.innerHTML = quotaBar('brapi hoje', q.dayCount, cap, 'teto do dia, pelo saldo que falta no ciclo')
+      + quotaBar('brapi no ciclo', q.monthCount, QUOTA_MONTHLY, 'renova em ' + nextRenewLabel())
+      + quotaBar('HG hoje', h.dayCount, HG_DAILY_CAP, hgNote);
   }
 
   // ===== Store único de cotações =====
@@ -2425,12 +2488,12 @@ const OptMath = (function(){
     const srcEl = document.getElementById('ibovSource');
     if (srcEl) srcEl.textContent = fonteNome(ibov.source, ibov.fromCache);
   }
-  async function hgFetchJson(url){
-    if (!hgCanSpend()){ const e = new Error('cota diária da HG esgotada'); e.hgQuota = true; throw e; }
+  async function hgFetchJson(url, kind){
+    if (!hgCanSpend(kind)){ const e = new Error('cota diária da HG esgotada'); e.hgQuota = true; throw e; }
     let res;
     try{ res = await fetch(url, { cache: 'no-store' }); }
     catch(err){ const e = new Error('falha de conexão com a HG'); e.hgNet = true; throw e; }
-    hgCount();
+    hgCount(kind);
     const data = await res.json().catch(()=> null);
     if (!res.ok || !data || data.valid_key === false){
       const e = new Error('HG recusou a chave ou a consulta'); e.hgKey = data && data.valid_key === false; throw e;
@@ -2518,7 +2581,7 @@ const OptMath = (function(){
     let hgFailed = !hgKey;
     if (hgKey && hgCanSpend()){
       try{
-        const data = await hgFetchJson('https://api.hgbrasil.com/finance?format=json-cors&key=' + encodeURIComponent(hgKey));
+        const data = await hgFetchJson('https://api.hgbrasil.com/finance?format=json-cors&key=' + encodeURIComponent(hgKey), 'ibov');
         if (applyHgFinance(data)) return;
         hgFailed = true;
       }catch(e){
@@ -2710,9 +2773,8 @@ const OptMath = (function(){
   }
 
   // Dólar futuro (mini, WDO) via brapi /api/v2/futures/term-structure.
-  // Sem token de propósito: no sandbox da brapi o WDO é liberado sem token, e os futuros
-  // não fazem parte do plano Free. Em pregão, no máximo a cada 2 horas.
-  const WDO_TTL_MS = 2 * 60 * 60 * 1000;
+  // Uma vez por dia de Brasília. Atualizar agora e Salvar também respeitam isso.
+  function wdoSameDay(at){ return typeof at === 'number' && spDayStr(at) === spDayStr(Date.now()); }
   async function fetchDolarFuturo(force){
     try{
       const wdoKey = 'wdo';
@@ -2720,7 +2782,7 @@ const OptMath = (function(){
       const cached = indLoad()[wdoKey];
       const cachedOk = cached && typeof cached.at === 'number' && indValidWdo(cached.data);
       let data = null;
-      if (!force && cachedOk && priceFresh(cached.at, Date.now(), WDO_TTL_MS)) data = cached.data;
+      if (cachedOk && wdoSameDay(cached.at)) data = cached.data;
       else if (!brapiCanSpend()) data = cachedOk ? cached.data : null;
       else data = await brapiSerial(()=> indGetJson(wdoKey, wdoUrl, 0, indValidWdo, true));
       if (!data){
@@ -3584,11 +3646,11 @@ const OptMath = (function(){
   async function fetchHgHistoryOne(t){
     const url = 'https://api.hgbrasil.com/v2/finance/history?tickers=' + encodeURIComponent('B3:' + t)
       + '&days_ago=30&sample_by=1d&format=json-cors&key=' + encodeURIComponent(hgKey);
-    const data = await hgFetchJson(url);
+    const data = await hgFetchJson(url, 'history');
     applyHgHistory(t, data);
   }
   async function fetchHgHistories(){
-    if (!hgKey || !hgCanSpend()) return;
+    if (!hgKey || !hgCanSpend('history')) return;
     const now = Date.now();
     const port = portfolioTickers();
     const watch = watchlist.filter(t => port.indexOf(t) < 0);
@@ -3602,7 +3664,7 @@ const OptMath = (function(){
       queue.push(t);
     });
     for (let i = 0; i < queue.length; i++){
-      if (!hgCanSpend()) break;
+      if (!hgCanSpend('history')) break;
       try{ await fetchHgHistoryOne(queue[i]); }
       catch(e){ if (e.hgQuota) break; }
     }
@@ -5309,14 +5371,34 @@ const OptMath = (function(){
     fetchQuotes(true);
     fetchMarketSummary({ force: true });
   });
+  document.querySelectorAll('.eye-btn').forEach(btn => {
+    btn.addEventListener('click', ()=>{
+      const input = document.getElementById(btn.dataset.eye);
+      if (!input) return;
+      const show = input.type === 'password';
+      input.type = show ? 'text' : 'password';
+      btn.textContent = show ? 'ocultar' : 'ver';
+      btn.setAttribute('aria-pressed', show ? 'true' : 'false');
+      btn.setAttribute('aria-label', show ? 'Ocultar' : 'Mostrar');
+    });
+  });
+  const consultasHowBtn = document.getElementById('consultasHowBtn');
+  const consultasHow = document.getElementById('consultasHow');
+  if (consultasHowBtn && consultasHow){
+    consultasHowBtn.addEventListener('click', ()=>{
+      const open = consultasHow.hidden;
+      consultasHow.hidden = !open;
+      consultasHowBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+  }
   document.getElementById('hgTestBtn').addEventListener('click', async ()=>{
     const el = document.getElementById('hgTestStatus');
     const key = (document.getElementById('hgKeyInput').value || '').trim();
     if (!key){ el.textContent = 'Cole a chave para testar.'; return; }
-    if (!hgCanSpend()){ el.textContent = 'Limite diário da HG neste navegador (30) já foi usado hoje.'; return; }
+    if (!hgCanSpend('test')){ el.textContent = 'Limite diário da HG neste navegador (30) já foi usado hoje.'; return; }
     el.textContent = 'Testando…';
     try{
-      const data = await hgFetchJson('https://api.hgbrasil.com/finance?format=json-cors&key=' + encodeURIComponent(key));
+      const data = await hgFetchJson('https://api.hgbrasil.com/finance?format=json-cors&key=' + encodeURIComponent(key), 'test');
       const pts = data.results && data.results.stocks && data.results.stocks.IBOVESPA && data.results.stocks.IBOVESPA.points;
       el.textContent = pts != null ? 'Chave válida. Ibovespa em ' + Number(pts).toLocaleString('pt-BR') + ' pontos.' : 'Chave válida.';
     }catch(e){
