@@ -1576,7 +1576,7 @@
       P/L, LPA e a máxima de 52 semanas saem no máximo uma vez por semana. O Ibovespa e o histórico de 30 dias usam a HG:
       no pregão, 16 das 30 consultas do dia ficam reservadas ao Ibovespa (a cada 30 minutos) e o histórico só usa o que sobra.
       Fora do pregão essa reserva é liberada. O dólar futuro (WDO) é consultado uma vez por dia em Brasília, inclusive no Atualizar agora.
-      Se a cota acabar, a última cotação continua na tela com o horário.
+      Se a cota acabar, ou se a HG/brapi recusar por limite, a última cotação continua na tela com o horário.
       <a href="https://brapi.dev/dashboard" target="_blank" rel="noopener">brapi.dev/dashboard</a>
     </p>
 
@@ -2003,7 +2003,7 @@ const OptMath = (function(){
   }
   function brapiGet(url){
     const run = async () => {
-      if (!brapiCanSpend()){
+      if (!brapiCanSpend() || !brapiTakeProbe()){
         const e = new Error('cota diária da brapi esgotada'); e.quota = true; e.blocked = true; throw e;
       }
       if (brapiCooldownLeftMs() > 0){
@@ -2013,23 +2013,26 @@ const OptMath = (function(){
       try{
         res = await fetch(url);
       }catch(err){
+        brapiObserve(0, '', true);
         brapiRegisterFailure();
         const e = new Error('brapi recusou a requisição'); e.blocked = true; throw e;
       }
-      if (res.status === 429){
-        quotaCount();
-        brapiRegisterFailure();
-        const e = new Error('brapi: limite de requisições (429)'); e.blocked = true; throw e;
-      }
-      // O plano gratuito aceita 1 requisição simultânea, e ela só termina quando o corpo chega.
-      // Por isso o corpo é lido ainda dentro da fila, o que dispensa pausa fixa entre chamadas.
-      let text;
-      try{
-        text = await res.text();
-      }catch(err){
+      let text = '';
+      try{ text = await res.text(); }
+      catch(err){
+        brapiObserve(res.status, '', res.status === 429);
         brapiRegisterFailure();
         const e = new Error('brapi: resposta interrompida'); e.blocked = true; throw e;
       }
+      if (res.status === 429 || (!res.ok && brapiTextLimit(text))){
+        quotaCount();
+        brapiObserve(res.status, text, false);
+        brapiRegisterFailure();
+        const e = new Error('brapi: limite de requisições'); e.blocked = true; e.quota = true; throw e;
+      }
+      // O plano gratuito aceita 1 requisição simultânea, e ela só termina quando o corpo chega.
+      // Por isso o corpo é lido ainda dentro da fila, o que dispensa pausa fixa entre chamadas.
+      if (res.ok) brapiMarkEverOk();
       brapiRegisterSuccess();
       quotaCount();
       return { ok: res.ok, status: res.status, json: async () => JSON.parse(text) };
@@ -2089,6 +2092,11 @@ const OptMath = (function(){
     if (q.day !== day) q.dayCount = 0;
     q.day = day;
     q.cycle = cycle;
+    q.everOk = !!(ok && d.everOk);
+    q.blockedUntil = ok && typeof d.blockedUntil === 'number' ? d.blockedUntil : 0;
+    q.blockedScope = ok && (d.blockedScope === 'day' || d.blockedScope === 'cycle') ? d.blockedScope : '';
+    q.probeAt = ok && typeof d.probeAt === 'number' ? d.probeAt : 0;
+    if (q.blockedUntil && Date.now() >= q.blockedUntil){ q.blockedUntil = 0; q.blockedScope = ''; q.probeAt = 0; }
     return q;
   }
   function brapiDailyCap(){
@@ -2099,16 +2107,74 @@ const OptMath = (function(){
   }
   function brapiCanSpend(){
     const q = quotaLoad();
+    if (q.blockedUntil && Date.now() < q.blockedUntil) return Date.now() - (q.probeAt || 0) >= 3600000;
     if (q.monthCount >= QUOTA_MONTHLY) return false;
     return q.dayCount < brapiDailyCap();
+  }
+  function brapiTakeProbe(){
+    const q = quotaLoad();
+    if (!(q.blockedUntil && Date.now() < q.blockedUntil)) return true;
+    if (Date.now() - (q.probeAt || 0) < 3600000) return false;
+    q.probeAt = Date.now();
+    quotaSave(q);
+    return true;
+  }
+  function quotaSave(q){
+    try{ localStorage.setItem(QUOTA_KEY, JSON.stringify(q)); }catch(e){}
+    renderBrapiCount();
   }
   function quotaCount(){
     const q = quotaLoad();
     q.monthCount++;
     q.dayCount++;
-    try{ localStorage.setItem(QUOTA_KEY, JSON.stringify(q)); }catch(e){}
+    quotaSave(q);
+  }
+  function nextMidnightTs(){
+    const p = spDayStr(Date.now()).split('-').map(Number);
+    const dt = new Date(Date.UTC(p[0], p[1] - 1, p[2]));
+    dt.setUTCDate(dt.getUTCDate() + 1);
+    const iso = dt.getUTCFullYear() + '-' + String(dt.getUTCMonth() + 1).padStart(2, '0') + '-' + String(dt.getUTCDate()).padStart(2, '0');
+    return Date.parse(iso + 'T00:00:00-03:00');
+  }
+  function nextRenewTs(){
+    const parts = nextRenewLabel().split('/');
+    return Date.parse(parts[2] + '-' + parts[1] + '-' + parts[0] + 'T00:00:00-03:00');
+  }
+  function brapiBlockedScope(){
+    const q = quotaLoad();
+    return (q.blockedUntil && Date.now() < q.blockedUntil) ? (q.blockedScope || 'day') : '';
+  }
+  function brapiMarkEverOk(){
+    const q = quotaLoad();
+    q.everOk = true;
+    q.blockedUntil = 0;
+    q.blockedScope = '';
+    q.probeAt = 0;
+    quotaSave(q);
+  }
+  function brapiMarkExhausted(scope){
+    const q = quotaLoad();
+    q.blockedScope = scope === 'cycle' ? 'cycle' : 'day';
+    q.blockedUntil = scope === 'cycle' ? nextRenewTs() : nextMidnightTs();
+    q.probeAt = Date.now();
+    quotaSave(q);
+  }
+  function brapiTextMonthly(text){
+    return /mensal|monthly|per month|cota do m[eê]s|limite do m[eê]s/i.test(String(text || ''));
+  }
+  function brapiTextLimit(text){
+    return /limit|quota|cota|too many|exced|exceed/i.test(String(text || ''));
+  }
+  function brapiObserve(status, text, networkFail){
+    if (networkFail){
+      if (quotaLoad().everOk) brapiMarkExhausted('day');
+      return;
+    }
+    if (status === 429 || brapiTextLimit(text)) brapiMarkExhausted(brapiTextMonthly(text) ? 'cycle' : 'day');
+  }
+  function hgSave(q){
+    try{ localStorage.setItem(HG_QUOTA_KEY, JSON.stringify(q)); }catch(e){}
     renderBrapiCount();
-    if (quotaInfoEl) renderQuotaInfo();
   }
   function hgLoad(){
     let d = null;
@@ -2116,14 +2182,52 @@ const OptMath = (function(){
     const day = spDayStr(Date.now());
     const same = d && d.day === day;
     const n = v => (typeof v === 'number' && isFinite(v) && v >= 0) ? v : 0;
-    return { day: day, dayCount: same ? n(d.dayCount) : 0, ibovCount: same ? n(d.ibovCount) : 0 };
+    return {
+      day: day,
+      dayCount: same ? n(d.dayCount) : 0,
+      ibovCount: same ? n(d.ibovCount) : 0,
+      validatedMark: d && typeof d.validatedMark === 'string' ? d.validatedMark : '',
+      validatedAt: d && typeof d.validatedAt === 'number' ? d.validatedAt : 0,
+      exhaustedDay: d && d.exhaustedDay === day ? day : '',
+      probeAt: d && d.exhaustedDay === day && typeof d.probeAt === 'number' ? d.probeAt : 0
+    };
   }
+  function hgKeyMark(key){
+    let h = 2166136261;
+    const s = String(key || '');
+    for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
+    return (h >>> 0).toString(16);
+  }
+  function hgWasValidated(mark){
+    const q = hgLoad();
+    return !!mark && q.validatedMark === mark && q.validatedAt > 0;
+  }
+  function hgMarkValidated(mark){
+    const q = hgLoad();
+    q.validatedMark = mark;
+    q.validatedAt = Date.now();
+    q.exhaustedDay = '';
+    q.probeAt = 0;
+    hgSave(q);
+  }
+  function hgMarkExhausted(){
+    const q = hgLoad();
+    q.exhaustedDay = q.day;
+    q.probeAt = Date.now();
+    hgSave(q);
+  }
+  function hgBlockedToday(){ return hgLoad().exhaustedDay === spDayStr(Date.now()); }
   function hgReserveLeft(){
     if (!isMarketOpenNow()) return 0;
     return Math.max(0, HG_IBOV_RESERVE - hgLoad().ibovCount);
   }
   function hgCanSpend(kind){
     const q = hgLoad();
+    if (q.exhaustedDay === q.day){
+      if (kind === 'history') return false;
+      if (Date.now() - (q.probeAt || 0) < 3600000) return false;
+      return true;
+    }
     if (q.dayCount >= HG_DAILY_CAP) return false;
     if (kind === 'history') return q.dayCount + hgReserveLeft() < HG_DAILY_CAP;
     return true;
@@ -2132,8 +2236,7 @@ const OptMath = (function(){
     const q = hgLoad();
     q.dayCount++;
     if (kind === 'ibov') q.ibovCount++;
-    try{ localStorage.setItem(HG_QUOTA_KEY, JSON.stringify(q)); }catch(e){}
-    renderBrapiCount();
+    hgSave(q);
   }
   function nextRenewLabel(){
     const p = spDayStr(Date.now()).split('-').map(Number);
@@ -2142,13 +2245,15 @@ const OptMath = (function(){
     if (p[2] >= rd){ m += 1; if (m > 12){ m = 1; y += 1; } }
     return String(rd).padStart(2, '0') + '/' + String(m).padStart(2, '0') + '/' + y;
   }
-  function quotaBar(label, used, cap, note){
-    const pct = cap > 0 ? Math.min(100, Math.round((used / cap) * 100)) : 100;
-    const cls = cap <= 0 || used >= cap ? 'full' : (used / cap >= 0.8 ? 'warn' : 'ok');
-    return '<div class="qbar"><div class="qbar-top"><span>' + label + '</span><span>'
-      + used.toLocaleString('pt-BR') + ' de ' + cap.toLocaleString('pt-BR') + '</span></div>'
+  function quotaBar(label, used, cap, note, detected){
+    const over = cap <= 0 || used >= cap;
+    const cls = detected || over ? 'full' : (cap > 0 && used / cap >= 0.8 ? 'warn' : 'ok');
+    const pct = detected ? 100 : (cap > 0 ? Math.min(100, Math.round((used / cap) * 100)) : 100);
+    const right = detected ? 'esgotado (detectado)' : (used.toLocaleString('pt-BR') + ' de ' + cap.toLocaleString('pt-BR'));
+    const line = detected ? 'Outro aparelho pode estar usando o mesmo saldo.' : note;
+    return '<div class="qbar"><div class="qbar-top"><span>' + label + '</span><span>' + right + '</span></div>'
       + '<div class="qbar-track"><div class="qbar-fill ' + cls + '" style="width:' + pct + '%"></div></div>'
-      + (note ? '<p class="qbar-note">' + note + '</p>' : '') + '</div>';
+      + (line ? '<p class="qbar-note">' + line + '</p>' : '') + '</div>';
   }
   function renderBrapiCount(){
     const el = document.getElementById('brapiMonthCount');
@@ -2157,10 +2262,14 @@ const OptMath = (function(){
       const h = hgLoad();
       const cap = brapiDailyCap();
       const reserva = hgReserveLeft();
+      const avisos = [];
+      if (brapiBlockedScope()) avisos.push('brapi esgotado (detectado)');
+      if (h.exhaustedDay) avisos.push('HG esgotado (detectado)');
       el.textContent = 'brapi ' + q.dayCount.toLocaleString('pt-BR') + '/' + cap.toLocaleString('pt-BR')
         + ' hoje · ' + q.monthCount.toLocaleString('pt-BR') + '/' + QUOTA_MONTHLY.toLocaleString('pt-BR')
         + ' mês · HG ' + h.dayCount.toLocaleString('pt-BR') + '/' + HG_DAILY_CAP + ' hoje'
-        + (reserva ? ' · ' + reserva + ' reserv. Ibov.' : '');
+        + (reserva ? ' · ' + reserva + ' reserv. Ibov.' : '')
+        + (avisos.length ? ' · ' + avisos.join(' · ') : '');
     }
     if (quotaInfoEl) renderQuotaInfo();
   }
@@ -2170,12 +2279,13 @@ const OptMath = (function(){
     const h = hgLoad();
     const cap = brapiDailyCap();
     const left = hgReserveLeft();
+    const scope = brapiBlockedScope();
     const hgNote = left
       ? left + ' de ' + HG_IBOV_RESERVE + ' ainda reservadas ao Ibovespa'
       : 'reserva liberada fora do pregão';
-    quotaInfoEl.innerHTML = quotaBar('brapi hoje', q.dayCount, cap, 'teto do dia, pelo saldo que falta no ciclo')
-      + quotaBar('brapi no ciclo', q.monthCount, QUOTA_MONTHLY, 'renova em ' + nextRenewLabel())
-      + quotaBar('HG hoje', h.dayCount, HG_DAILY_CAP, hgNote);
+    quotaInfoEl.innerHTML = quotaBar('brapi hoje', q.dayCount, cap, 'teto do dia, pelo saldo que falta no ciclo', !!scope)
+      + quotaBar('brapi no ciclo', q.monthCount, QUOTA_MONTHLY, 'renova em ' + nextRenewLabel(), scope === 'cycle')
+      + quotaBar('HG hoje', h.dayCount, HG_DAILY_CAP, hgNote, !!h.exhaustedDay);
   }
 
   // ===== Store único de cotações =====
@@ -2269,19 +2379,24 @@ const OptMath = (function(){
   function fetchQuoteList(force){
     if (listInFlight) return listInFlight;
     const now = Date.now();
-    if (!brapiCanSpend()) return Promise.resolve(false);
     if (!force){
       if (priceFresh(listAt, now, LIST_MIN_AGE_MS)) return Promise.resolve(false);
       if (now - listTriedAt < RETRY_MIN_MS) return Promise.resolve(false);
     }
+    if (!brapiCanSpend()) return Promise.resolve(false);
     listTriedAt = now;
     listInFlight = (async ()=>{
       try{
         const data = await brapiSerial(async ()=>{
-          const res = await fetch(LIST_URL);
+          if (!brapiTakeProbe()){ const e = new Error('cota'); e.quota = true; throw e; }
+          let res;
+          try{ res = await fetch(LIST_URL); }
+          catch(err){ brapiObserve(0, '', true); throw err; }
+          const text = await res.text();
           quotaCount();
-          if (!res.ok) throw new Error('HTTP ' + res.status);
-          return res.json();
+          if (!res.ok){ brapiObserve(res.status, text, false); throw new Error('HTTP ' + res.status); }
+          brapiMarkEverOk();
+          return JSON.parse(text);
         });
         const map = parseQuoteList(data);
         if (!map) throw new Error('lista vazia');
@@ -2488,16 +2603,31 @@ const OptMath = (function(){
     const srcEl = document.getElementById('ibovSource');
     if (srcEl) srcEl.textContent = fonteNome(ibov.source, ibov.fromCache);
   }
-  async function hgFetchJson(url, kind){
+  async function hgFetchJson(url, kind, key){
+    const mark = hgKeyMark(key || hgKey);
+    const known = hgWasValidated(mark);
     if (!hgCanSpend(kind)){ const e = new Error('cota diária da HG esgotada'); e.hgQuota = true; throw e; }
+    if (hgBlockedToday()){
+      const q = hgLoad();
+      q.probeAt = Date.now();
+      hgSave(q);
+    }
     let res;
     try{ res = await fetch(url, { cache: 'no-store' }); }
-    catch(err){ const e = new Error('falha de conexão com a HG'); e.hgNet = true; throw e; }
+    catch(err){
+      if (known){ hgMarkExhausted(); const e = new Error('limite do dia esgotado'); e.hgQuota = true; e.hgDetected = true; throw e; }
+      const e = new Error('falha de conexão com a HG'); e.hgNet = true; e.hgCors = true; throw e;
+    }
     hgCount(kind);
     const data = await res.json().catch(()=> null);
-    if (!res.ok || !data || data.valid_key === false){
-      const e = new Error('HG recusou a chave ou a consulta'); e.hgKey = data && data.valid_key === false; throw e;
+    if (data && data.valid_key === false){
+      if (known){ hgMarkExhausted(); const e = new Error('limite do dia esgotado'); e.hgQuota = true; e.hgDetected = true; throw e; }
+      const e = new Error('chave inválida'); e.hgInvalid = true; throw e;
     }
+    if (!res.ok || !data){
+      const e = new Error('HG recusou a chave ou a consulta'); e.hgKey = true; throw e;
+    }
+    hgMarkValidated(mark);
     return data;
   }
   function applyHgFinance(data){
@@ -2581,7 +2711,7 @@ const OptMath = (function(){
     let hgFailed = !hgKey;
     if (hgKey && hgCanSpend()){
       try{
-        const data = await hgFetchJson('https://api.hgbrasil.com/finance?format=json-cors&key=' + encodeURIComponent(hgKey), 'ibov');
+        const data = await hgFetchJson('https://api.hgbrasil.com/finance?format=json-cors&key=' + encodeURIComponent(hgKey), 'ibov', hgKey);
         if (applyHgFinance(data)) return;
         hgFailed = true;
       }catch(e){
@@ -2692,8 +2822,26 @@ const OptMath = (function(){
     if (!force && cached && Date.now() - cached.at < ttlMs) return cached.data;
     try{
       // 'no-store': o cache é o nosso; o cache HTTP do navegador às vezes devolve 304 sem corpo
-      const res = await fetch(url, { cache: 'no-store' });
-      if (String(url).indexOf('brapi.dev') !== -1) quotaCount();
+      if (String(url).indexOf('brapi.dev') !== -1 && !brapiTakeProbe()){
+        const e = new Error('cota'); e.quota = true; throw e;
+      }
+      let res;
+      try{ res = await fetch(url, { cache: 'no-store' }); }
+      catch(err){
+        if (String(url).indexOf('brapi.dev') !== -1) brapiObserve(0, '', true);
+        throw err;
+      }
+      if (String(url).indexOf('brapi.dev') !== -1){
+        const raw = await res.text();
+        quotaCount();
+        if (!res.ok){ brapiObserve(res.status, raw, false); throw new Error('HTTP ' + res.status); }
+        brapiMarkEverOk();
+        const data = JSON.parse(raw);
+        if (!isValid(data)) throw new Error('resposta inválida');
+        cache[key] = { at: Date.now(), data: data };
+        try{ localStorage.setItem(IND_CACHE_KEY, JSON.stringify(cache)); }catch(e){}
+        return data;
+      }
       if (!res.ok) throw new Error('HTTP ' + res.status);
       const data = await res.json();
       if (!isValid(data)) throw new Error('resposta inválida');
@@ -3646,7 +3794,7 @@ const OptMath = (function(){
   async function fetchHgHistoryOne(t){
     const url = 'https://api.hgbrasil.com/v2/finance/history?tickers=' + encodeURIComponent('B3:' + t)
       + '&days_ago=30&sample_by=1d&format=json-cors&key=' + encodeURIComponent(hgKey);
-    const data = await hgFetchJson(url, 'history');
+    const data = await hgFetchJson(url, 'history', hgKey);
     applyHgHistory(t, data);
   }
   async function fetchHgHistories(){
@@ -5395,15 +5543,18 @@ const OptMath = (function(){
     const el = document.getElementById('hgTestStatus');
     const key = (document.getElementById('hgKeyInput').value || '').trim();
     if (!key){ el.textContent = 'Cole a chave para testar.'; return; }
+    if (hgBlockedToday() && !hgCanSpend('test')){ el.textContent = 'Limite do dia esgotado.'; return; }
     if (!hgCanSpend('test')){ el.textContent = 'Limite diário da HG neste navegador (30) já foi usado hoje.'; return; }
     el.textContent = 'Testando…';
     try{
-      const data = await hgFetchJson('https://api.hgbrasil.com/finance?format=json-cors&key=' + encodeURIComponent(key), 'test');
+      const data = await hgFetchJson('https://api.hgbrasil.com/finance?format=json-cors&key=' + encodeURIComponent(key), 'test', key);
       const pts = data.results && data.results.stocks && data.results.stocks.IBOVESPA && data.results.stocks.IBOVESPA.points;
       el.textContent = pts != null ? 'Chave válida. Ibovespa em ' + Number(pts).toLocaleString('pt-BR') + ' pontos.' : 'Chave válida.';
     }catch(e){
-      el.textContent = e.hgQuota ? 'Limite diário da HG esgotado.'
-        : 'A HG não respondeu. Confira a chave e se vitorbastoni.github.io está liberado nela.';
+      el.textContent = e.hgDetected ? 'Limite do dia esgotado.'
+        : e.hgInvalid ? 'Chave inválida.'
+        : e.hgCors ? 'Domínio não liberado. Cadastre vitorbastoni.github.io na chave.'
+        : (e.hgQuota ? 'Limite diário da HG esgotado.' : 'A HG não respondeu.');
     }
   });
 
