@@ -1,341 +1,341 @@
 {
-  "dataRef": "2026-12-09",
+  "dataRef": "2026-12-23",
   "fonte": "B3",
   "arquivo": "TradeInformationConsolidated",
   "prefixada": [
     {
       "ticker": "DI1F27",
       "vencimento": "2027-01-01",
-      "anos": 0.0675,
-      "taxa": 13.659,
-      "negocios": 1556,
-      "aberto": 211562
+      "anos": 0.0278,
+      "taxa": 13.654,
+      "negocios": 415,
+      "aberto": 31708
     },
     {
       "ticker": "DI1G27",
       "vencimento": "2027-02-01",
-      "anos": 0.1508,
-      "taxa": 13.662,
-      "negocios": 582,
-      "aberto": 140694
+      "anos": 0.1111,
+      "taxa": 13.663,
+      "negocios": 870,
+      "aberto": 130321
     },
     {
       "ticker": "DI1H27",
       "vencimento": "2027-03-01",
-      "anos": 0.2302,
-      "taxa": 13.673,
-      "negocios": 695,
-      "aberto": 186869
+      "anos": 0.1905,
+      "taxa": 13.663,
+      "negocios": 941,
+      "aberto": 19431
     },
     {
       "ticker": "DI1J27",
       "vencimento": "2027-04-01",
-      "anos": 0.3214,
-      "taxa": 13.689,
-      "negocios": 3208,
-      "aberto": 440663
+      "anos": 0.2817,
+      "taxa": 13.665,
+      "negocios": 2978,
+      "aberto": 150110
     },
     {
       "ticker": "DI1K27",
       "vencimento": "2027-05-03",
-      "anos": 0.4087,
-      "taxa": 13.698,
-      "negocios": 120,
-      "aberto": 11199
+      "anos": 0.369,
+      "taxa": 13.651,
+      "negocios": 94,
+      "aberto": 9969
     },
     {
       "ticker": "DI1M27",
       "vencimento": "2027-06-01",
-      "anos": 0.4921,
-      "taxa": 13.713,
-      "negocios": 77,
-      "aberto": 4358
+      "anos": 0.4524,
+      "taxa": 13.647,
+      "negocios": 76,
+      "aberto": 1731
     },
     {
       "ticker": "DI1N27",
       "vencimento": "2027-07-01",
-      "anos": 0.5794,
-      "taxa": 13.737,
-      "negocios": 7229,
-      "aberto": 371396
+      "anos": 0.5397,
+      "taxa": 13.639,
+      "negocios": 5081,
+      "aberto": 132083
     },
     {
       "ticker": "DI1Q27",
       "vencimento": "2027-08-02",
-      "anos": 0.6667,
-      "taxa": 13.742,
-      "negocios": 1,
-      "aberto": 641
+      "anos": 0.627,
+      "taxa": 13.62,
+      "negocios": 17,
+      "aberto": 237
     },
     {
       "ticker": "DI1U27",
       "vencimento": "2027-09-01",
-      "anos": 0.754,
-      "taxa": 13.742,
-      "negocios": 62,
-      "aberto": 7684
+      "anos": 0.7143,
+      "taxa": 13.599,
+      "negocios": 14,
+      "aberto": 294
     },
     {
       "ticker": "DI1V27",
       "vencimento": "2027-10-01",
-      "anos": 0.8413,
-      "taxa": 13.748,
-      "negocios": 3963,
-      "aberto": 149122
+      "anos": 0.8016,
+      "taxa": 13.575,
+      "negocios": 3050,
+      "aberto": 70054
     },
     {
       "ticker": "DI1X27",
       "vencimento": "2027-11-01",
-      "anos": 0.9246,
-      "taxa": 13.739,
-      "negocios": 4,
-      "aberto": 231
+      "anos": 0.8849,
+      "taxa": 13.543,
+      "negocios": 13,
+      "aberto": 559
     },
     {
       "ticker": "DI1Z27",
       "vencimento": "2027-12-01",
-      "anos": 1.0119,
-      "taxa": 13.738,
-      "negocios": 58,
-      "aberto": 7242
+      "anos": 0.9722,
+      "taxa": 13.514,
+      "negocios": 4,
+      "aberto": 211
     },
     {
       "ticker": "DI1F28",
       "vencimento": "2028-01-03",
-      "anos": 1.1032,
-      "taxa": 13.744,
-      "negocios": 30552,
-      "aberto": 614473
+      "anos": 1.0635,
+      "taxa": 13.488,
+      "negocios": 24208,
+      "aberto": 327558
     },
     {
       "ticker": "DI1J28",
       "vencimento": "2028-04-03",
-      "anos": 1.3611,
-      "taxa": 13.758,
-      "negocios": 1502,
-      "aberto": 21370
+      "anos": 1.3214,
+      "taxa": 13.431,
+      "negocios": 1077,
+      "aberto": 9798
     },
     {
       "ticker": "DI1N28",
       "vencimento": "2028-07-03",
-      "anos": 1.619,
-      "taxa": 13.775,
-      "negocios": 13153,
-      "aberto": 74297
+      "anos": 1.5794,
+      "taxa": 13.379,
+      "negocios": 7382,
+      "aberto": 55579
     },
     {
       "ticker": "DI1V28",
       "vencimento": "2028-10-02",
-      "anos": 1.877,
-      "taxa": 13.815,
-      "negocios": 1699,
-      "aberto": 25912
+      "anos": 1.8373,
+      "taxa": 13.363,
+      "negocios": 1576,
+      "aberto": 10302
     },
     {
       "ticker": "DI1X28",
       "vencimento": "2028-11-01",
-      "anos": 1.9643,
-      "taxa": 13.82,
-      "negocios": 1,
-      "aberto": 100
+      "anos": 1.9246,
+      "taxa": 13.352,
+      "negocios": 119,
+      "aberto": 1296
     },
     {
       "ticker": "DI1Z28",
       "vencimento": "2028-12-01",
-      "anos": 2.0516,
-      "taxa": 13.84,
-      "negocios": 5,
-      "aberto": 43
+      "anos": 2.0119,
+      "taxa": 13.347,
+      "negocios": 39,
+      "aberto": 376
     },
     {
       "ticker": "DI1F29",
       "vencimento": "2029-01-01",
-      "anos": 2.1349,
-      "taxa": 13.852,
-      "negocios": 50452,
-      "aberto": 368472
+      "anos": 2.0952,
+      "taxa": 13.35,
+      "negocios": 31268,
+      "aberto": 348297
     },
     {
       "ticker": "DI1J29",
       "vencimento": "2029-04-02",
-      "anos": 2.3929,
-      "taxa": 13.921,
-      "negocios": 435,
-      "aberto": 4779
+      "anos": 2.3532,
+      "taxa": 13.385,
+      "negocios": 230,
+      "aberto": 1505
     },
     {
       "ticker": "DI1N29",
       "vencimento": "2029-07-02",
-      "anos": 2.6508,
-      "taxa": 13.983,
-      "negocios": 5352,
-      "aberto": 41839
+      "anos": 2.6111,
+      "taxa": 13.413,
+      "negocios": 6397,
+      "aberto": 77251
     },
     {
       "ticker": "DI1V29",
       "vencimento": "2029-10-01",
-      "anos": 2.9087,
-      "taxa": 14.019,
-      "negocios": 111,
-      "aberto": 766
+      "anos": 2.869,
+      "taxa": 13.445,
+      "negocios": 198,
+      "aberto": 1480
     },
     {
       "ticker": "DI1X29",
       "vencimento": "2029-11-01",
-      "anos": 3.0,
-      "taxa": 14.031,
-      "negocios": 18,
-      "aberto": 190
+      "anos": 2.9603,
+      "taxa": 13.448,
+      "negocios": 14,
+      "aberto": 205
     },
     {
       "ticker": "DI1Z29",
       "vencimento": "2029-12-03",
-      "anos": 3.0873,
-      "taxa": 14.045,
-      "negocios": 114,
-      "aberto": 904
+      "anos": 3.0476,
+      "taxa": 13.45,
+      "negocios": 19,
+      "aberto": 193
     },
     {
       "ticker": "DI1F30",
       "vencimento": "2030-01-01",
-      "anos": 3.1706,
-      "taxa": 14.057,
-      "negocios": 18588,
-      "aberto": 163087
+      "anos": 3.131,
+      "taxa": 13.466,
+      "negocios": 13333,
+      "aberto": 84112
     },
     {
       "ticker": "DI1J30",
       "vencimento": "2030-04-01",
-      "anos": 3.4246,
-      "taxa": 14.081,
-      "negocios": 108,
-      "aberto": 1343
+      "anos": 3.3849,
+      "taxa": 13.483,
+      "negocios": 47,
+      "aberto": 355
     },
     {
       "ticker": "DI1N30",
       "vencimento": "2030-07-01",
-      "anos": 3.6825,
-      "taxa": 14.123,
-      "negocios": 439,
-      "aberto": 1698
+      "anos": 3.6429,
+      "taxa": 13.51,
+      "negocios": 432,
+      "aberto": 1615
     },
     {
       "ticker": "DI1V30",
       "vencimento": "2030-10-01",
-      "anos": 3.9444,
-      "taxa": 14.144,
-      "negocios": 183,
-      "aberto": 744
+      "anos": 3.9048,
+      "taxa": 13.528,
+      "negocios": 102,
+      "aberto": 1310
     },
     {
       "ticker": "DI1F31",
       "vencimento": "2031-01-01",
-      "anos": 4.2063,
-      "taxa": 14.182,
-      "negocios": 38058,
-      "aberto": 334398
+      "anos": 4.1667,
+      "taxa": 13.558,
+      "negocios": 21790,
+      "aberto": 171633
     },
     {
       "ticker": "DI1J31",
       "vencimento": "2031-04-01",
-      "anos": 4.4603,
-      "taxa": 14.196,
-      "negocios": 44,
-      "aberto": 2756
+      "anos": 4.4206,
+      "taxa": 13.575,
+      "negocios": 35,
+      "aberto": 106
     },
     {
       "ticker": "DI1N31",
       "vencimento": "2031-07-01",
-      "anos": 4.7183,
-      "taxa": 14.232,
-      "negocios": 84,
-      "aberto": 353
+      "anos": 4.6786,
+      "taxa": 13.611,
+      "negocios": 127,
+      "aberto": 855
     },
     {
       "ticker": "DI1V31",
       "vencimento": "2031-10-01",
-      "anos": 4.9802,
-      "taxa": 14.255,
-      "negocios": 98,
-      "aberto": 533
+      "anos": 4.9405,
+      "taxa": 13.628,
+      "negocios": 46,
+      "aberto": 253
     },
     {
       "ticker": "DI1F32",
       "vencimento": "2032-01-01",
-      "anos": 5.2421,
-      "taxa": 14.296,
-      "negocios": 9693,
-      "aberto": 154497
+      "anos": 5.2024,
+      "taxa": 13.657,
+      "negocios": 6326,
+      "aberto": 41886
     },
     {
       "ticker": "DI1F33",
       "vencimento": "2033-01-03",
-      "anos": 6.2817,
-      "taxa": 14.369,
-      "negocios": 8711,
-      "aberto": 49238
+      "anos": 6.2421,
+      "taxa": 13.723,
+      "negocios": 6988,
+      "aberto": 58115
     },
     {
       "ticker": "DI1F34",
       "vencimento": "2034-01-02",
-      "anos": 7.3135,
-      "taxa": 14.409,
-      "negocios": 53,
-      "aberto": 146
+      "anos": 7.2738,
+      "taxa": 13.756,
+      "negocios": 43,
+      "aberto": 172
     },
     {
       "ticker": "DI1F35",
       "vencimento": "2035-01-01",
-      "anos": 8.3452,
-      "taxa": 14.426,
-      "negocios": 13238,
-      "aberto": 38058
+      "anos": 8.3056,
+      "taxa": 13.773,
+      "negocios": 6859,
+      "aberto": 39107
     },
     {
       "ticker": "DI1F36",
       "vencimento": "2036-01-01",
-      "anos": 9.381,
-      "taxa": 14.408,
-      "negocios": 96,
-      "aberto": 214
+      "anos": 9.3413,
+      "taxa": 13.759,
+      "negocios": 125,
+      "aberto": 205
     },
     {
       "ticker": "DI1F37",
       "vencimento": "2037-01-01",
-      "anos": 10.4206,
-      "taxa": 14.422,
-      "negocios": 9488,
-      "aberto": 26190
+      "anos": 10.381,
+      "taxa": 13.768,
+      "negocios": 2927,
+      "aberto": 13958
     },
     {
       "ticker": "DI1F38",
       "vencimento": "2038-01-01",
-      "anos": 11.4563,
-      "taxa": 14.431,
-      "negocios": 35,
-      "aberto": 59
+      "anos": 11.4167,
+      "taxa": 13.734,
+      "negocios": 1,
+      "aberto": 482
     },
     {
       "ticker": "DI1F39",
       "vencimento": "2039-01-03",
-      "anos": 12.4921,
-      "taxa": 14.401,
-      "negocios": 0,
-      "aberto": 0
+      "anos": 12.4524,
+      "taxa": 13.7,
+      "negocios": 1,
+      "aberto": 500
     },
     {
       "ticker": "DI1F40",
       "vencimento": "2040-01-02",
-      "anos": 13.5238,
-      "taxa": 14.383,
+      "anos": 13.4841,
+      "taxa": 13.682,
       "negocios": 0,
       "aberto": 0
     },
     {
       "ticker": "DI1F41",
       "vencimento": "2041-01-01",
-      "anos": 14.5595,
-      "taxa": 14.374,
+      "anos": 14.5198,
+      "taxa": 13.673,
       "negocios": 0,
       "aberto": 0
     }
@@ -344,66 +344,74 @@
     {
       "ticker": "DAPQ28",
       "vencimento": "2028-08-01",
-      "anos": 1.7024,
-      "taxa": 7.03,
-      "negocios": 165,
-      "aberto": 39953
+      "anos": 1.6627,
+      "taxa": 6.69,
+      "negocios": 78,
+      "aberto": 19339
     },
     {
       "ticker": "DAPK29",
       "vencimento": "2029-05-01",
-      "anos": 2.4762,
-      "taxa": 7.18,
-      "negocios": 147,
-      "aberto": 59407
+      "anos": 2.4365,
+      "taxa": 6.885,
+      "negocios": 104,
+      "aberto": 15128
     },
     {
       "ticker": "DAPQ30",
       "vencimento": "2030-08-01",
-      "anos": 3.7738,
-      "taxa": 7.42,
-      "negocios": 184,
-      "aberto": 74940
+      "anos": 3.7341,
+      "taxa": 7.165,
+      "negocios": 119,
+      "aberto": 16475
     },
     {
       "ticker": "DAPK31",
       "vencimento": "2031-05-01",
-      "anos": 4.5476,
-      "taxa": 7.5,
-      "negocios": 117,
-      "aberto": 29280
+      "anos": 4.5079,
+      "taxa": 7.23,
+      "negocios": 69,
+      "aberto": 8086
     },
     {
       "ticker": "DAPQ32",
       "vencimento": "2032-08-02",
-      "anos": 5.8452,
-      "taxa": 7.56,
-      "negocios": 93,
-      "aberto": 16477
+      "anos": 5.8056,
+      "taxa": 7.37,
+      "negocios": 177,
+      "aberto": 15312
     },
     {
       "ticker": "DAPK33",
       "vencimento": "2033-05-02",
-      "anos": 6.619,
-      "taxa": 7.49,
-      "negocios": 82,
-      "aberto": 6028
+      "anos": 6.5794,
+      "taxa": 7.34,
+      "negocios": 217,
+      "aberto": 12301
     },
     {
       "ticker": "DAPK35",
       "vencimento": "2035-05-01",
-      "anos": 8.6865,
-      "taxa": 7.405,
-      "negocios": 117,
-      "aberto": 11149
+      "anos": 8.6468,
+      "taxa": 7.37,
+      "negocios": 110,
+      "aberto": 12163
+    },
+    {
+      "ticker": "DAPK37",
+      "vencimento": "2037-05-01",
+      "anos": 10.7222,
+      "taxa": 7.25,
+      "negocios": 50,
+      "aberto": 2348
     },
     {
       "ticker": "DAPQ40",
       "vencimento": "2040-08-01",
-      "anos": 14.127,
-      "taxa": 7.15,
-      "negocios": 41,
-      "aberto": 2155
+      "anos": 14.0873,
+      "taxa": 7.17,
+      "negocios": 39,
+      "aberto": 2391
     }
   ]
 }
