@@ -515,6 +515,30 @@
   .curva-legend{display:flex;flex-wrap:wrap;gap:10px 16px;margin-top:10px;font-size:12px;color:var(--text-muted);}
   .curva-legend i{display:inline-block;width:16px;height:0;border-top:2px solid currentColor;margin-right:6px;vertical-align:middle;}
   .curva-legend i.dash{border-top-style:dashed;opacity:0.7;}
+  .curva-info{
+    position:absolute;top:10px;right:10px;z-index:4;
+    width:28px;height:28px;border-radius:50%;
+    border:1px solid var(--border);background:var(--surface);
+    color:var(--text-dim);font-size:14px;line-height:1;cursor:pointer;
+    font-family:inherit;padding:0;
+  }
+  .curva-info:hover,.curva-info[aria-expanded="true"]{color:var(--amber);border-color:var(--amber);}
+  .curva-pop{
+    position:absolute;top:42px;right:10px;z-index:5;display:none;
+    width:min(260px, calc(100% - 20px));
+    background:var(--surface);border:1px solid var(--border);border-radius:8px;
+    padding:10px 12px 12px;box-shadow:0 8px 20px rgba(0,0,0,0.35);
+    color:var(--text);font-size:12px;line-height:1.45;
+  }
+  .curva-pop.show{display:block;}
+  .curva-pop a{color:var(--amber);font-weight:600;}
+  .curva-pop p{margin:8px 0 0;color:var(--text-muted);}
+  .curva-pop-x{
+    position:absolute;top:4px;right:6px;border:none;background:none;
+    color:var(--text-dim);font-size:16px;line-height:1;cursor:pointer;padding:4px;
+    font-family:inherit;
+  }
+  .curva-pop-x:hover{color:var(--text);}
 
   /* ---------- Settings drawer ---------- */
   .drawer-backdrop{
@@ -1197,7 +1221,13 @@
 
       <h3 class="tx-title" style="margin-top:28px;">Curva de juros (ANBIMA)</h3>
       <div class="table-wrap" id="curvaWrap" style="padding:16px;">
-        <div id="curvaBanner" class="banner" style="position:static;margin:0 0 8px;padding:5px 10px;font-size:11px;line-height:1.4;"></div>
+        <button type="button" class="curva-info" id="curvaInfoBtn" aria-expanded="false" aria-controls="curvaPop" title="Como atualizar a curva">ⓘ</button>
+        <div class="curva-pop" id="curvaPop" hidden>
+          <button type="button" class="curva-pop-x" id="curvaPopClose" aria-label="Fechar">×</button>
+          <a href="https://github.com/vitorbastoni/painel-b3/actions/workflows/atualizar-curva.yml" target="_blank" rel="noopener">Atualizar curva de juros</a>
+          <p>Depois de rodar o workflow, a curva atual vira a anterior e a nova entra no lugar.</p>
+        </div>
+        <div id="curvaBanner" class="banner" style="position:static;margin:0 36px 8px 0;padding:5px 10px;font-size:11px;line-height:1.4;"></div>
         <svg id="curvaSvg" viewBox="0 0 640 286" style="width:100%;height:auto;display:block;"></svg>
         <div id="curvaTip" class="curva-tip" role="status"></div>
         <div class="curva-legend" id="curvaLegend">
@@ -1854,6 +1884,9 @@ const OptMath = (function(){
   const curvaLegendEl = document.getElementById('curvaLegend');
   const curvaTipEl = document.getElementById('curvaTip');
   const curvaWrapEl = document.getElementById('curvaWrap');
+  const curvaInfoBtn = document.getElementById('curvaInfoBtn');
+  const curvaPopEl = document.getElementById('curvaPop');
+  const curvaPopClose = document.getElementById('curvaPopClose');
   const curvaRefDateEl = document.getElementById('curvaRefDate');
   const pInvestidoEl = document.getElementById('pInvestido');
   const pAtualEl = document.getElementById('pAtual');
@@ -3104,6 +3137,33 @@ const OptMath = (function(){
       const item = pontoCurvaSob(evt);
       if (item) mostrarCurvaTip(evt, item);
       else esconderCurvaTip();
+    });
+  }
+  function fecharCurvaPop(){
+    if (!curvaPopEl || !curvaInfoBtn) return;
+    curvaPopEl.classList.remove('show');
+    curvaPopEl.hidden = true;
+    curvaInfoBtn.setAttribute('aria-expanded', 'false');
+  }
+  function abrirCurvaPop(){
+    if (!curvaPopEl || !curvaInfoBtn) return;
+    curvaPopEl.hidden = false;
+    curvaPopEl.classList.add('show');
+    curvaInfoBtn.setAttribute('aria-expanded', 'true');
+  }
+  if (curvaInfoBtn && curvaPopEl){
+    curvaInfoBtn.addEventListener('click', evt => {
+      evt.stopPropagation();
+      if (curvaPopEl.classList.contains('show')) fecharCurvaPop();
+      else abrirCurvaPop();
+    });
+    if (curvaPopClose) curvaPopClose.addEventListener('click', evt => {
+      evt.stopPropagation();
+      fecharCurvaPop();
+    });
+    curvaPopEl.addEventListener('click', evt => evt.stopPropagation());
+    document.addEventListener('click', () => {
+      if (curvaPopEl.classList.contains('show')) fecharCurvaPop();
     });
   }
 
