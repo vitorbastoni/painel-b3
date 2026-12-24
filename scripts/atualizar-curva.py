@@ -140,18 +140,80 @@ def vertices(texto, data_ref):
     return grupos["DI1"], grupos["DAP"]
 
 
+def pontos_do_grafico(lista):
+    saida = []
+    if not isinstance(lista, list):
+        return saida
+    for p in lista:
+        if not isinstance(p, dict):
+            continue
+        anos, taxa = p.get("anos"), p.get("taxa")
+        if not isinstance(anos, (int, float)) or not isinstance(taxa, (int, float)):
+            continue
+        item = {"anos": anos, "taxa": taxa}
+        if isinstance(p.get("vencimento"), str) and p["vencimento"]:
+            item = {"vencimento": p["vencimento"], "anos": anos, "taxa": taxa}
+        saida.append(item)
+    return saida
+
+
+def curva_compacta(doc):
+    if not isinstance(doc, dict) or not isinstance(doc.get("dataRef"), str) or not doc["dataRef"]:
+        return None
+    prefixada = pontos_do_grafico(doc.get("prefixada"))
+    ipca = pontos_do_grafico(doc.get("ipca"))
+    if len(prefixada) < 2 or len(ipca) < 2:
+        return None
+    return {"dataRef": doc["dataRef"], "prefixada": prefixada, "ipca": ipca}
+
+
+def payload_com_anterior(nova, atual):
+    """Guarda a curva que já estava no arquivo quando o pregão muda.
+
+    No mesmo pregão, o anterior existente permanece. Na primeira troca,
+    a curva atual do arquivo vira o anterior. Só vencimento, anos e taxa.
+    """
+    saida = {
+        "dataRef": nova["dataRef"],
+        "fonte": nova.get("fonte", "B3"),
+        "arquivo": nova.get("arquivo", ARQUIVO),
+        "prefixada": nova["prefixada"],
+        "ipca": nova["ipca"],
+    }
+    if not isinstance(atual, dict):
+        return saida
+    if atual.get("dataRef") == nova.get("dataRef"):
+        anterior = curva_compacta(atual.get("anterior"))
+        if anterior:
+            saida["anterior"] = anterior
+        return saida
+    anterior = curva_compacta(atual)
+    if anterior:
+        saida["anterior"] = anterior
+    return saida
+
+
+def ler_curva_gravada():
+    if not OUT.exists():
+        return None
+    try:
+        return json.loads(OUT.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return None
+
+
 def main():
     dia, texto = ultimo_pregão()
     prefixada, ipca = vertices(texto, dia)
     if len(prefixada) < 2 or len(ipca) < 2:
         raise SystemExit(f"curva curta: DI1={len(prefixada)} DAP={len(ipca)}")
-    payload = {
+    payload = payload_com_anterior({
         "dataRef": dia.isoformat(),
         "fonte": "B3",
         "arquivo": ARQUIVO,
         "prefixada": prefixada,
         "ipca": ipca,
-    }
+    }, ler_curva_gravada())
     OUT.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(f"grava {OUT.name} {payload['dataRef']} DI1={len(prefixada)} DAP={len(ipca)}")
     for nome, lista in (("DI1", prefixada), ("DAP", ipca)):

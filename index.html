@@ -503,6 +503,18 @@
   .banner.error{background:var(--red-soft);color:var(--red);border:1px solid rgba(224,139,139,0.35);}
   .banner.warn{background:var(--amber-soft);color:var(--amber);border:1px solid rgba(214,178,96,0.3);}
   .banner.note{background:var(--surface-2);color:var(--text-muted);border:1px solid var(--border-soft);}
+  #curvaWrap{position:relative;}
+  .curva-tip{
+    position:absolute;z-index:3;display:none;pointer-events:none;
+    background:var(--surface);border:1px solid var(--border);border-radius:8px;
+    padding:7px 9px;font-size:12px;line-height:1.45;color:var(--text);
+    box-shadow:0 8px 20px rgba(0,0,0,0.35);max-width:220px;
+  }
+  .curva-tip.show{display:block;}
+  .curva-tip strong{display:block;font-size:12px;margin-bottom:2px;}
+  .curva-legend{display:flex;flex-wrap:wrap;gap:10px 16px;margin-top:10px;font-size:12px;color:var(--text-muted);}
+  .curva-legend i{display:inline-block;width:16px;height:0;border-top:2px solid currentColor;margin-right:6px;vertical-align:middle;}
+  .curva-legend i.dash{border-top-style:dashed;opacity:0.7;}
 
   /* ---------- Settings drawer ---------- */
   .drawer-backdrop{
@@ -1187,9 +1199,10 @@
       <div class="table-wrap" id="curvaWrap" style="padding:16px;">
         <div id="curvaBanner" class="banner" style="position:static;margin:0 0 8px;padding:5px 10px;font-size:11px;line-height:1.4;"></div>
         <svg id="curvaSvg" viewBox="0 0 640 286" style="width:100%;height:auto;display:block;"></svg>
-        <div style="display:flex;gap:16px;margin-top:10px;font-size:12px;color:var(--text-muted);">
-          <span><span style="display:inline-block;width:10px;height:10px;background:var(--amber);border-radius:2px;margin-right:5px;"></span>Prefixada (DI x Pré)</span>
-          <span><span style="display:inline-block;width:10px;height:10px;background:#5aa9e6;border-radius:2px;margin-right:5px;"></span>IPCA (juro real)</span>
+        <div id="curvaTip" class="curva-tip" role="status"></div>
+        <div class="curva-legend" id="curvaLegend">
+          <span style="color:var(--amber);"><i></i>Prefixada (DI x Pré)</span>
+          <span style="color:#5aa9e6;"><i></i>IPCA (juro real)</span>
         </div>
         <div id="curvaRefDate" style="font-size:12px;color:var(--text-muted);margin-top:6px;"></div>
       </div>
@@ -1838,6 +1851,9 @@ const OptMath = (function(){
   const txTableWrap = document.getElementById('txTableWrap');
   const curvaSvgEl = document.getElementById('curvaSvg');
   const curvaBannerEl = document.getElementById('curvaBanner');
+  const curvaLegendEl = document.getElementById('curvaLegend');
+  const curvaTipEl = document.getElementById('curvaTip');
+  const curvaWrapEl = document.getElementById('curvaWrap');
   const curvaRefDateEl = document.getElementById('curvaRefDate');
   const pInvestidoEl = document.getElementById('pInvestido');
   const pAtualEl = document.getElementById('pAtual');
@@ -3022,16 +3038,104 @@ const OptMath = (function(){
     return termo1 + termo2 + termo3 + termo4;
   }
 
-  function drawCurvaSvg(pontosPre, pontosIpca){
+  let curvaHoverPts = [];
+  function taxaCurva(n){
+    return n.toLocaleString('pt-BR', {minimumFractionDigits:2, maximumFractionDigits:2}) + '%';
+  }
+  function diffCurva(n){
+    const abs = Math.abs(n).toLocaleString('pt-BR', {minimumFractionDigits:2, maximumFractionDigits:2});
+    const sinal = n > 0 ? '+' : n < 0 ? '−' : '';
+    return sinal + abs + ' p.p.';
+  }
+  function taxaAnteriorDe(lista, ponto){
+    if (!Array.isArray(lista) || !lista.length || !ponto) return null;
+    if (ponto.vencimento){
+      const igual = lista.find(p => p && p.vencimento === ponto.vencimento);
+      if (igual && typeof igual.taxa === 'number') return igual.taxa;
+    }
+    const perto = lista.reduce((mais, p) => Math.abs(p.anos - ponto.anos) < Math.abs(mais.anos - ponto.anos) ? p : mais, lista[0]);
+    return perto && typeof perto.taxa === 'number' ? perto.taxa : null;
+  }
+  function esconderCurvaTip(){
+    if (curvaTipEl) curvaTipEl.classList.remove('show');
+  }
+  function mostrarCurvaTip(evt, item){
+    if (!curvaTipEl || !curvaWrapEl || !item) return;
+    const linhas = [`<strong>${item.serie}${item.vencimento ? ' · ' + dataBr(item.vencimento) : ''}</strong>`, `Atual ${taxaCurva(item.taxa)}`];
+    if (item.antTaxa != null){
+      linhas.push(`Anterior ${taxaCurva(item.antTaxa)}`);
+      linhas.push(`Diferença ${diffCurva(item.taxa - item.antTaxa)}`);
+    }
+    curvaTipEl.innerHTML = linhas.join('<br>');
+    curvaTipEl.classList.add('show');
+    const wrap = curvaWrapEl.getBoundingClientRect();
+    const tipW = curvaTipEl.offsetWidth || 160;
+    const tipH = curvaTipEl.offsetHeight || 70;
+    let left = evt.clientX - wrap.left + 12;
+    let top = evt.clientY - wrap.top + 12;
+    if (left + tipW > wrap.width - 8) left = evt.clientX - wrap.left - tipW - 12;
+    if (top + tipH > wrap.height - 8) top = evt.clientY - wrap.top - tipH - 12;
+    curvaTipEl.style.left = Math.max(8, left) + 'px';
+    curvaTipEl.style.top = Math.max(8, top) + 'px';
+  }
+  function pontoCurvaSob(evt){
+    if (!curvaHoverPts.length || !curvaSvgEl.getScreenCTM) return null;
+    const ctm = curvaSvgEl.getScreenCTM();
+    if (!ctm) return null;
+    const pt = curvaSvgEl.createSVGPoint();
+    pt.x = evt.clientX;
+    pt.y = evt.clientY;
+    const loc = pt.matrixTransform(ctm.inverse());
+    let melhor = null, dist = 18;
+    curvaHoverPts.forEach(item => {
+      const d = Math.hypot(item.x - loc.x, item.y - loc.y);
+      if (d < dist){ dist = d; melhor = item; }
+    });
+    return melhor;
+  }
+  if (curvaSvgEl){
+    curvaSvgEl.addEventListener('mousemove', evt => {
+      const item = pontoCurvaSob(evt);
+      if (item) mostrarCurvaTip(evt, item);
+      else esconderCurvaTip();
+    });
+    curvaSvgEl.addEventListener('mouseleave', esconderCurvaTip);
+    curvaSvgEl.addEventListener('click', evt => {
+      const item = pontoCurvaSob(evt);
+      if (item) mostrarCurvaTip(evt, item);
+      else esconderCurvaTip();
+    });
+  }
+
+  function renderCurvaLegenda(dataAtual, dataAnterior){
+    if (!curvaLegendEl) return;
+    const atual = dataAtual ? `Curva atual (${dataAtual})` : 'Curva atual';
+    const series = `
+      <span style="color:var(--amber);"><i></i>Prefixada (DI x Pré)</span>
+      <span style="color:#5aa9e6;"><i></i>IPCA (juro real)</span>`;
+    if (!dataAnterior){
+      curvaLegendEl.innerHTML = series;
+      return;
+    }
+    curvaLegendEl.innerHTML = series + `
+      <span><i></i>${atual}</span>
+      <span><i class="dash"></i>Curva anterior (${dataAnterior})</span>`;
+  }
+
+  function drawCurvaSvg(pontosPre, pontosIpca, anterior){
     const W = 640, H = 286, padL = 46, padR = 14, padT = 50, padB = 34;
-    const allVals = [...pontosPre, ...pontosIpca].map(p => p.taxa);
+    const antPre = anterior && Array.isArray(anterior.prefixada) ? anterior.prefixada : [];
+    const antIpca = anterior && Array.isArray(anterior.ipca) ? anterior.ipca : [];
+    const allVals = [...pontosPre, ...pontosIpca, ...antPre, ...antIpca].map(p => p.taxa).filter(v => typeof v === 'number');
     if (!allVals.length){
       curvaSvgEl.innerHTML = '';
+      curvaHoverPts = [];
+      esconderCurvaTip();
       return;
     }
     const minY = Math.floor(Math.min(...allVals) - 0.5);
     const maxY = Math.ceil(Math.max(...allVals) + 0.5);
-    const maxX = Math.max(...pontosPre.map(p=>p.anos), ...pontosIpca.map(p=>p.anos), 1);
+    const maxX = Math.max(...pontosPre.map(p=>p.anos), ...pontosIpca.map(p=>p.anos), ...antPre.map(p=>p.anos), ...antIpca.map(p=>p.anos), 1);
 
     const xScale = x => padL + (x / maxX) * (W - padL - padR);
     const yScale = y => (H - padB) - ((y - minY) / (maxY - minY)) * (H - padT - padB);
@@ -3104,11 +3208,31 @@ const OptMath = (function(){
       return espaco > 70 ? -1 : 1;
     });
 
+    const antPaths = [];
+    if (antPre.length >= 2) antPaths.push(`<path d="${pathFor(antPre)}" fill="none" stroke="var(--amber)" stroke-width="1.6" stroke-dasharray="5 4" opacity="0.45"/>`);
+    if (antIpca.length >= 2) antPaths.push(`<path d="${pathFor(antIpca)}" fill="none" stroke="#7DC0F5" stroke-width="1.6" stroke-dasharray="5 4" opacity="0.45"/>`);
+
+    curvaHoverPts = [];
+    function marcar(pontos, serie, anteriores){
+      pontos.forEach(p => {
+        if (typeof p.anos !== 'number' || typeof p.taxa !== 'number') return;
+        curvaHoverPts.push({
+          x: xScale(p.anos), y: yScale(p.taxa), serie, vencimento: p.vencimento || '',
+          taxa: p.taxa, antTaxa: anteriores.length ? taxaAnteriorDe(anteriores, p) : null
+        });
+      });
+    }
+    marcar(pontosPre, 'Prefixada', antPre);
+    marcar(pontosIpca, 'Juro real', antIpca);
+    const hits = curvaHoverPts.map(p => `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="7" fill="transparent"/>`).join('');
+
     curvaSvgEl.innerHTML = `
       ${gridLines.join('')}
+      ${antPaths.join('')}
       <path d="${pathFor(pontosPre)}" fill="none" stroke="var(--amber)" stroke-width="2"/>
       <path d="${pathFor(pontosIpca)}" fill="none" stroke="#7DC0F5" stroke-width="2"/>
       ${labels.join('')}
+      ${hits}
     `;
   }
 
@@ -3131,15 +3255,35 @@ const OptMath = (function(){
     const p = String(iso || '').split('-');
     return p.length === 3 ? (p[2] + '/' + p[1] + '/' + p[0]) : String(iso || '');
   }
+  function dataCurta(iso){
+    const p = String(iso || '').split('-');
+    if (p.length === 3) return p[2] + '/' + p[1];
+    const br = String(iso || '').split('/');
+    return br.length === 3 ? (br[0] + '/' + br[1]) : String(iso || '');
+  }
+  function curvaAnteriorValida(ant){
+    const ok = (lista) => Array.isArray(lista) && lista.length >= 2
+      && lista.every(p => p && typeof p.anos === 'number' && typeof p.taxa === 'number' && p.anos > 0);
+    return !!ant && typeof ant.dataRef === 'string' && ok(ant.prefixada) && ok(ant.ipca);
+  }
+  function pontosCurva(lista){
+    return lista.map(p => ({ anos: p.anos, taxa: p.taxa, vencimento: typeof p.vencimento === 'string' ? p.vencimento : '' }));
+  }
   function desenharCurvaB3(d){
-    drawCurvaSvg(
-      d.prefixada.map(p => ({ anos: p.anos, taxa: p.taxa })),
-      d.ipca.map(p => ({ anos: p.anos, taxa: p.taxa }))
-    );
+    const anterior = curvaAnteriorValida(d.anterior) ? d.anterior : null;
+    drawCurvaSvg(pontosCurva(d.prefixada), pontosCurva(d.ipca), anterior);
     const br = dataBr(d.dataRef);
     curvaBannerEl.className = 'banner show note';
-    curvaBannerEl.textContent = `Curva de ${br}, ajuste da B3. Prefixada: futuros DI1. Juro real: futuros DAP (cupom de IPCA).`;
-    curvaRefDateEl.textContent = `Data-base: ${br} · Fonte: B3 (ajuste do pregão)`;
+    if (anterior){
+      const antBr = dataBr(anterior.dataRef);
+      curvaBannerEl.textContent = `Curva de ${br}, ajuste da B3. A linha pontilhada é a curva de ${antBr}. Prefixada: futuros DI1. Juro real: futuros DAP (cupom de IPCA).`;
+      renderCurvaLegenda(dataCurta(d.dataRef), dataCurta(anterior.dataRef));
+      curvaRefDateEl.textContent = `Data-base: ${br} · Anterior: ${antBr} · Fonte: B3 (ajuste do pregão)`;
+    } else {
+      curvaBannerEl.textContent = `Curva de ${br}, ajuste da B3. Prefixada: futuros DI1. Juro real: futuros DAP (cupom de IPCA).`;
+      renderCurvaLegenda(null, null);
+      curvaRefDateEl.textContent = `Data-base: ${br} · Fonte: B3 (ajuste do pregão)`;
+    }
   }
   function desenharCurvaEstatica(){
     const { dataRef, PREFIXADOS: pre, IPCA: ipca } = CURVA_JUROS_ANBIMA_SNAPSHOT;
@@ -3151,6 +3295,7 @@ const OptMath = (function(){
     );
     curvaBannerEl.className = 'banner show warn';
     curvaBannerEl.textContent = `Arquivo da B3 indisponível. Exibindo o modelo ANBIMA de ${dataRef}.`;
+    renderCurvaLegenda(null, null);
     curvaRefDateEl.textContent = `Data-base: ${dataRef} · Fonte: ANBIMA (est-termo, estático)`;
   }
   function curvaDoNavegador(){
