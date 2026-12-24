@@ -503,6 +503,7 @@
   .banner.error{background:var(--red-soft);color:var(--red);border:1px solid rgba(224,139,139,0.35);}
   .banner.warn{background:var(--amber-soft);color:var(--amber);border:1px solid rgba(214,178,96,0.3);}
   .banner.note{background:var(--surface-2);color:var(--text-muted);border:1px solid var(--border-soft);}
+  .banner button{margin-left:10px;border:1px solid currentColor;background:transparent;color:inherit;border-radius:6px;padding:3px 8px;font:inherit;cursor:pointer;}
   #curvaWrap{position:relative;}
   .curva-tip{
     position:absolute;z-index:3;display:none;pointer-events:none;
@@ -1332,7 +1333,7 @@
       </div>
       <div class="market-summary" id="salesSummary">
         <div class="summary-card sales-limit-card">
-          <span class="summary-label">Vendido em ações</span>
+          <span class="summary-label">Vendido em ações e units</span>
           <span class="summary-value" id="salesTotal">R$ 0,00</span>
           <div class="sales-bar" aria-hidden="true"><div class="sales-bar-fill" id="salesBarFill"></div></div>
           <span class="summary-change" id="salesStatus"></span>
@@ -1401,8 +1402,9 @@
       </div>
       <div class="sales-total" id="salesTotalBox">
         <div class="sales-total-text">
-          <span class="summary-label">Imposto total estimado do mês (ações, BDRs, FIIs e ETFs)</span>
+          <span class="summary-label">Imposto total estimado do mês (ações, units, BDRs, FIIs e ETFs)</span>
           <span class="summary-change flat" id="salesTotalTaxSub"></span>
+          <span class="summary-change flat" id="salesDayTradeSub"></span>
         </div>
         <span class="sales-total-value" id="salesTotalTax">—</span>
       </div>
@@ -1426,7 +1428,7 @@
         </div>
         <div id="salesContainer"></div>
       </div>
-      <p class="sales-note">Referência simplificada, sem valor fiscal. Ações (códigos terminados em 3 a 8) têm isenção até R$ 20 mil vendidos no mês e pagam 15% sobre o lucro; BDRs (final 32 a 35 ou 39) pagam 15% sobre qualquer lucro, sem isenção; FIIs pagam 20% sobre qualquer lucro, sem isenção; ETFs de renda variável pagam 15%, sem isenção. Códigos terminados em 11 são tratados como FII, exceto os listados como ETF, unit ou ETF de renda fixa no script (ETF_RV_TICKERS e FORA_11_TICKERS), que podem ser editados. Units e ETFs de renda fixa ficam fora do cálculo. O card do ano soma o imposto estimado de cada mês, pelas mesmas regras. Não considera corretagem, emolumentos, IRRF retido, day trade (20%) nem prejuízos de meses anteriores ou compensação entre ativos (prejuízo de FII só compensa FII). O DARF (código 6015) vence no último dia útil do mês seguinte. Confirme com a nota de corretagem e com um contador.</p>
+      <p class="sales-note">Referência simplificada, sem valor fiscal. Ações (códigos terminados em 3 a 8) e units de ações têm isenção até R$ 20 mil vendidos no mês, somados juntos, e pagam 15% sobre o lucro; BDRs (final 32 a 35 ou 39) pagam 15% sobre qualquer lucro, sem isenção; FIIs pagam 20% sobre qualquer lucro, sem isenção; ETFs de renda variável pagam 15%, sem isenção. ETFs de renda fixa entram com estimativa de 15%, mas a alíquota varia de 15% a 25% conforme o prazo. Códigos terminados em 11 que não estão nas listas de unit ou ETF continuam tratados como FII. Day trade (compra e venda do mesmo ativo no mesmo dia) paga 20% sobre o lucro dessa parte e não entra na isenção de R$ 20 mil; o excedente segue a regra normal. O card do ano soma o imposto estimado de cada mês, pelas mesmas regras. Não considera corretagem, emolumentos, IRRF retido nem prejuízos de meses anteriores ou compensação entre ativos (prejuízo de FII só compensa FII). O DARF (código 6015) vence no último dia útil do mês seguinte. Confirme com a nota de corretagem e com um contador.</p>
     </div>
 
     <div class="tab-panel" id="tabDesempenho" hidden>
@@ -1915,6 +1917,7 @@ const OptMath = (function(){
   const etfEls = { total: document.getElementById('etfTotal'), result: document.getElementById('etfResult'), resultSub: document.getElementById('etfResultSub'), tax: document.getElementById('etfTax'), taxSub: document.getElementById('etfTaxSub') };
   const salesTotalTaxEl = document.getElementById('salesTotalTax');
   const salesTotalTaxSubEl = document.getElementById('salesTotalTaxSub');
+  const salesDayTradeSubEl = document.getElementById('salesDayTradeSub');
   const salesYearLabelEl = document.getElementById('salesYearLabel');
   const salesYearSubEl = document.getElementById('salesYearSub');
   const salesYearSub2El = document.getElementById('salesYearSub2');
@@ -2215,10 +2218,8 @@ const OptMath = (function(){
     return /limit|quota|cota|too many|exced|exceed/i.test(String(text || ''));
   }
   function brapiObserve(status, text, networkFail){
-    if (networkFail){
-      if (quotaLoad().everOk) brapiMarkExhausted('day');
-      return;
-    }
+    // Falha de rede não prova cota esgotada: o cooldown progressivo já segura as novas tentativas.
+    if (networkFail) return;
     if (status === 429 || brapiTextLimit(text)) brapiMarkExhausted(brapiTextMonthly(text) ? 'cycle' : 'day');
   }
   function hgSave(q){
@@ -3665,11 +3666,22 @@ const OptMath = (function(){
     fetchCurvaJuros();
   }
 
-  function showBanner(msg, type){
+  let bannerComAcao = false;
+  function showBanner(msg, type, action){
+    if (bannerComAcao && !(action && action.label)) return;
+    bannerComAcao = !!(action && action.label);
     bannerEl.textContent = msg;
     bannerEl.className = 'banner show ' + (type || 'warn');
+    if (action && action.label && action.onClick){
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.textContent = action.label;
+      btn.addEventListener('click', action.onClick);
+      bannerEl.appendChild(btn);
+    }
   }
   function hideBanner(){
+    bannerComAcao = false;
     bannerEl.className = 'banner';
   }
 
@@ -4118,6 +4130,7 @@ const OptMath = (function(){
   });
 
   const LOCAL_STORAGE_KEY = 'painelB3_appState_v1';
+  const BACKUP_UNDO_KEY = 'painelB3_antes_import_v1';
   let saveInFlight = Promise.resolve();
 
   function queueSave(){
@@ -4155,6 +4168,54 @@ const OptMath = (function(){
       return null;
     }
   }
+
+  function aplicarEstado(d){
+    if (!d || typeof d !== 'object') return;
+    watchlist = Array.isArray(d.watchlist) ? d.watchlist : [];
+    positions = d.positions || {};
+    tetos = sanitizeTetos(d.tetos);
+    transactions = Array.isArray(d.portfolioTx) ? d.portfolioTx : [];
+    proventos = sanitizeProventos(d.proventos).rows;
+    token = d.token || '';
+    hgKey = typeof d.hgKey === 'string' ? d.hgKey : '';
+    quotaRenewDay = normRenewDay(d.quotaRenewDay);
+    viewMode = d.viewMode || 'cards';
+    refreshSeconds = normRefresh(d.refreshSeconds);
+    txHistoryCollapsed = !!d.txHistoryCollapsed;
+  }
+
+  function redesenharEstado(){
+    applyViewMode();
+    applyTxHistoryVisibility();
+    renderPresets();
+    renderRows();
+    renderTape();
+    renderPortfolio();
+  }
+
+  function desfazerImportacao(){
+    try{
+      const raw = localStorage.getItem(BACKUP_UNDO_KEY);
+      if (!raw) { showBanner('Não há importação para desfazer.', 'warn'); return; }
+      aplicarEstado(JSON.parse(raw));
+      localStorage.removeItem(BACKUP_UNDO_KEY);
+      saveState();
+      redesenharEstado();
+      showBanner('Importação desfeita. O estado anterior voltou.', 'note');
+      fetchQuotes(true);
+    }catch(e){
+      showBanner('Não foi possível desfazer a importação.', 'error');
+    }
+  }
+
+  window.addEventListener('storage', (e) => {
+    if (e.key !== LOCAL_STORAGE_KEY || !e.newValue) return;
+    try{
+      aplicarEstado(JSON.parse(e.newValue));
+      redesenharEstado();
+      showBanner('Os dados foram atualizados em outra janela.', 'note');
+    }catch(err){}
+  });
 
   function downloadBackup(){
     const payload = {
@@ -4928,7 +4989,24 @@ const OptMath = (function(){
       try{
         const d = JSON.parse(reader.result);
         if (!d || typeof d !== 'object' || Array.isArray(d)) throw new Error('formato inválido');
+        const campos = ['watchlist', 'positions', 'portfolioTx', 'proventos', 'tetos', 'exportedAt'];
+        if (!campos.some(k => Object.prototype.hasOwnProperty.call(d, k))){
+          showBanner('Esse JSON não parece um backup deste painel. Nada foi alterado.', 'error');
+          return;
+        }
         const s = sanitizeBackup(d);
+        const nPos = Object.keys(positions || {}).length;
+        const nTx = transactions.length;
+        const nProv = proventos.length;
+        const ok = confirm('Importar este backup substitui o que está neste navegador:\n'
+          + nPos + ' posições, ' + nTx + ' transações, ' + nProv + ' proventos.\nContinuar?');
+        if (!ok) return;
+        try{
+          localStorage.setItem(BACKUP_UNDO_KEY, JSON.stringify({
+            watchlist, positions, tetos, portfolioTx: transactions, proventos,
+            token, hgKey, quotaRenewDay, viewMode, refreshSeconds, txHistoryCollapsed
+          }));
+        }catch(e){}
         watchlist = s.watchlist;
         positions = s.positions;
         tetos = s.tetos;
@@ -4945,7 +5023,10 @@ const OptMath = (function(){
         renderRows();
         renderTape();
         renderPortfolio();
-        showBanner('Backup importado com sucesso.' + (s.dropped ? ` ${s.dropped} item(ns) com formato inválido foram ignorados.` : ''), 'warn');
+        showBanner('Backup importado com sucesso.' + (s.dropped ? ` ${s.dropped} item(ns) com formato inválido foram ignorados.` : ''), 'warn', {
+          label: 'Desfazer importação',
+          onClick: desfazerImportacao
+        });
         fetchQuotes(true);
       }catch(e){
         showBanner('Não foi possível ler esse arquivo de backup. Verifique se é um JSON exportado por este painel.', 'error');
@@ -5040,7 +5121,7 @@ const OptMath = (function(){
       positionsContainer.innerHTML = `<div class="tx-empty">Nenhuma posição em carteira. Registre uma compra abaixo para começar.</div>`;
     } else {
       positionsContainer.innerHTML = '';
-      let totalInvestido = 0, totalAtual = 0, temCotacaoParcial = false;
+      let totalInvestido = 0, totalAtual = 0, investidoComCotacao = 0, temCotacaoParcial = false;
       // valor atual total, somado antes das linhas para dar o peso de cada posição
       const valorTotal = tickers.reduce((s, t)=>{
         const q = quotes[t];
@@ -5061,6 +5142,7 @@ const OptMath = (function(){
         if (q && q.regularMarketPrice != null){
           const atual = q.regularMarketPrice * p.qty;
           totalAtual += atual;
+          investidoComCotacao += investido;
           const retPct = investido ? ((atual - investido) / investido) * 100 : 0;
           const retClass = retPct > 0 ? 'up' : retPct < 0 ? 'down' : 'flat';
           const chg = q.regularMarketChangePercent;
@@ -5101,10 +5183,10 @@ const OptMath = (function(){
 
       pInvestidoEl.textContent = fmtMoney(totalInvestido);
       pAtualEl.textContent = fmtMoney(totalAtual) + (temCotacaoParcial ? '*' : '');
-      const retAbs = totalAtual - totalInvestido;
-      const retPct = totalInvestido ? (retAbs / totalInvestido) * 100 : 0;
+      const retAbs = totalAtual - investidoComCotacao;
+      const retPct = investidoComCotacao ? (retAbs / investidoComCotacao) * 100 : 0;
       const retClass = retAbs > 0 ? 'up' : retAbs < 0 ? 'down' : 'flat';
-      pRetornoAbsEl.textContent = fmtMoneySigned(retAbs);
+      pRetornoAbsEl.textContent = fmtMoneySigned(retAbs) + (temCotacaoParcial ? '*' : '');
       pRetornoAbsEl.className = 'summary-value ' + retClass;
       setChangeText(pRetornoPctEl, retPct, fmtPct(retPct));
 
@@ -5166,18 +5248,30 @@ const OptMath = (function(){
   // Códigos terminados em 11 podem ser FII, ETF ou unit. Por padrão entram como FII;
   // inclua aqui os que não são. Listas editáveis.
   const ETF_RV_TICKERS = new Set(['BOVA11','BOVV11','BOVB11','BOVX11','IVVB11','SMAL11','DIVO11','FIND11','MATB11','ISUS11','ECOO11','PIBB11','GOVE11','TEKB11','NASD11','SPXI11','XINA11','GOLD11','HASH11','QBTC11','ETHE11','QETH11','BITH11','BTCO11','URET11','USDB11']);
-  const FORA_11_TICKERS = new Set(['KLBN11','TAEE11','SANB11','BPAC11','ALUP11','SAPR11','ENGI11','SULA11','IGTI11','IMAB11','IRFM11','B5P211','FIXA11','LFTS11']);
+  const UNIT_TICKERS = new Set(['KLBN11','TAEE11','SANB11','BPAC11','ALUP11','SAPR11','ENGI11','SULA11','IGTI11']);
+  const ETF_RF_TICKERS = new Set(['IMAB11','IRFM11','B5P211','FIXA11','LFTS11']);
   function is11Ticker(t){ return /^[A-Z0-9]{4}11$/.test(t); }
   function isEtfTicker(t){ return ETF_RV_TICKERS.has(t); }
-  function isForaTicker(t){ return FORA_11_TICKERS.has(t); }
-  function isFiiTicker(t){ return is11Ticker(t) && !ETF_RV_TICKERS.has(t) && !FORA_11_TICKERS.has(t); }
+  function isUnitTicker(t){ return UNIT_TICKERS.has(t); }
+  function isEtfRfTicker(t){ return ETF_RF_TICKERS.has(t); }
+  function isAcaoOuUnit(t){ return isAcaoTicker(t) || isUnitTicker(t); }
+  function isEtfQualquer(t){ return isEtfTicker(t) || isEtfRfTicker(t); }
+  // Código em 11 fora das listas continua como FII.
+  function isFiiTicker(t){ return is11Ticker(t) && !ETF_RV_TICKERS.has(t) && !UNIT_TICKERS.has(t) && !ETF_RF_TICKERS.has(t); }
   const FII_TAX_RATE = 0.20;
   const ETF_TAX_RATE = 0.15;
+  const DAYTRADE_TAX_RATE = 0.20;
+  function swingTotal(sv){ return sv.swingTotal != null ? sv.swingTotal : sv.total; }
+  function swingResultado(sv){
+    if (sv.swingQty === 0) return 0;
+    if (sv.swingResult != null) return sv.swingResult;
+    return sv.resultado;
+  }
 
   // Bloco simples (sem isenção): FIIs e ETFs. Retorna o imposto estimado.
   function renderGrupoSemIsencao(lista, aliquota, els, nome, avisaDayTrade){
-    const total = lista.reduce((acc, sv) => acc + sv.total, 0);
-    const resultado = lista.reduce((acc, sv) => acc + (sv.resultado || 0), 0);
+    const total = lista.reduce((acc, sv) => acc + swingTotal(sv), 0);
+    const resultado = lista.reduce((acc, sv) => acc + (swingResultado(sv) || 0), 0);
     const semCusto = lista.some(sv => sv.resultado === null);
     const dayTrade = lista.some(sv => sv.dayTrade);
     const imposto = resultado > 0 ? resultado * aliquota : 0;
@@ -5214,25 +5308,27 @@ const OptMath = (function(){
   // ações com isenção até R$ 20 mil vendidos no mês (15% do lucro acima disso), BDRs e ETFs a 15%,
   // FIIs a 20%, sem isenção. Cada grupo é apurado separado; mês de prejuízo não gera imposto.
   function impostoDoMes(vendas){
-    const soma = lista => lista.reduce((acc, sv) => acc + (sv.resultado || 0), 0);
-    const acoes = vendas.filter(sv => isAcaoTicker(sv.ticker));
-    const totalAcoes = acoes.reduce((acc, sv) => acc + sv.total, 0);
+    const soma = lista => lista.reduce((acc, sv) => acc + (swingResultado(sv) || 0), 0);
+    const acoes = vendas.filter(sv => isAcaoOuUnit(sv.ticker));
+    const totalAcoes = acoes.reduce((acc, sv) => acc + swingTotal(sv), 0);
     const rAcoes = soma(acoes);
     const impAcoes = (totalAcoes > SALES_EXEMPT_LIMIT && rAcoes > 0) ? rAcoes * SALES_TAX_RATE : 0;
     const rBdr = soma(vendas.filter(sv => isBdrTicker(sv.ticker)));
     const rFii = soma(vendas.filter(sv => isFiiTicker(sv.ticker)));
-    const rEtf = soma(vendas.filter(sv => isEtfTicker(sv.ticker)));
+    const rEtf = soma(vendas.filter(sv => isEtfQualquer(sv.ticker)));
+    const rDt = vendas.reduce((acc, sv) => acc + (sv.dtResult || 0), 0);
     return impAcoes
       + (rBdr > 0 ? rBdr * SALES_TAX_RATE : 0)
       + (rFii > 0 ? rFii * FII_TAX_RATE : 0)
-      + (rEtf > 0 ? rEtf * ETF_TAX_RATE : 0);
+      + (rEtf > 0 ? rEtf * ETF_TAX_RATE : 0)
+      + (rDt > 0 ? rDt * DAYTRADE_TAX_RATE : 0);
   }
 
   // O mesmo imposto do card do ano em Vendas: vendas de ações, BDRs, FIIs e ETFs
   // do ano, somadas mês a mês, sem carregar prejuízo de um mês para outro.
   function impostoEstimadoAno(ano){
     const doAno = computeSalesLog().filter(sv => String(sv.date || '').slice(0, 4) === String(ano)
-      && (isAcaoTicker(sv.ticker) || isBdrTicker(sv.ticker) || isFiiTicker(sv.ticker) || isEtfTicker(sv.ticker)));
+      && (isAcaoOuUnit(sv.ticker) || isBdrTicker(sv.ticker) || isFiiTicker(sv.ticker) || isEtfQualquer(sv.ticker)));
     const porMes = {};
     doAno.forEach(sv => { (porMes[sv.date.slice(0, 7)] = porMes[sv.date.slice(0, 7)] || []).push(sv); });
     return Object.keys(porMes).reduce((acc, m) => acc + impostoDoMes(porMes[m]), 0);
@@ -5274,9 +5370,39 @@ const OptMath = (function(){
         if (p.qty === 0) p.avgPrice = 0;
       }
     });
-    // compra e venda do mesmo ativo no mesmo dia (ignorando bonificações a R$ 0): possível day trade
-    const comprasDia = new Set(transactions.filter(t => t.type === 'compra' && t.price > 0).map(t => t.date + '|' + t.ticker));
-    sales.forEach(sv => { sv.dayTrade = comprasDia.has(sv.date + '|' + sv.ticker); });
+    // Day trade: o mínimo entre comprado e vendido no mesmo dia. Bonificação a R$ 0 não entra.
+    const comprasDia = {};
+    transactions.forEach(t => {
+      if (t.type !== 'compra' || !(t.price > 0) || !t.date) return;
+      const k = t.date + '|' + t.ticker;
+      if (!comprasDia[k]) comprasDia[k] = { qty: 0, custo: 0 };
+      comprasDia[k].qty += t.qty;
+      comprasDia[k].custo += t.qty * t.price;
+    });
+    const vendidoDia = {};
+    sales.forEach(sv => {
+      const k = sv.date + '|' + sv.ticker;
+      vendidoDia[k] = (vendidoDia[k] || 0) + sv.qty;
+    });
+    const dtRestante = {};
+    Object.keys(comprasDia).forEach(k => {
+      dtRestante[k] = Math.min(comprasDia[k].qty, vendidoDia[k] || 0);
+    });
+    sales.forEach(sv => {
+      const k = sv.date + '|' + sv.ticker;
+      const dtQty = Math.min(sv.qty, dtRestante[k] || 0);
+      dtRestante[k] = (dtRestante[k] || 0) - dtQty;
+      const swingQty = sv.qty - dtQty;
+      const compra = comprasDia[k];
+      const precoDia = compra && compra.qty ? compra.custo / compra.qty : null;
+      sv.dtQty = dtQty;
+      sv.swingQty = swingQty;
+      sv.dayTrade = dtQty > 0;
+      sv.dtTotal = dtQty * sv.price;
+      sv.swingTotal = swingQty * sv.price;
+      sv.dtResult = dtQty > 0 && precoDia != null ? (sv.price - precoDia) * dtQty : (dtQty > 0 ? null : 0);
+      sv.swingResult = swingQty === 0 ? 0 : (sv.avg != null ? (sv.price - sv.avg) * swingQty : null);
+    });
     return sales;
   }
 
@@ -5285,13 +5411,13 @@ const OptMath = (function(){
     const month = salesMonthInput.value;
     const logCompleto = computeSalesLog();
     const doMes = logCompleto.filter(sv => sv.date.startsWith(month));
-    const acoes = doMes.filter(sv => isAcaoTicker(sv.ticker));
+    const acoes = doMes.filter(sv => isAcaoOuUnit(sv.ticker));
     const bdrs = doMes.filter(sv => isBdrTicker(sv.ticker));
     const fiis = doMes.filter(sv => isFiiTicker(sv.ticker));
-    const etfs = doMes.filter(sv => isEtfTicker(sv.ticker));
+    const etfs = doMes.filter(sv => isEtfQualquer(sv.ticker));
 
-    const totalAcoes = acoes.reduce((acc, sv) => acc + sv.total, 0);
-    const resultadoAcoes = acoes.reduce((acc, sv) => acc + (sv.resultado || 0), 0);
+    const totalAcoes = acoes.reduce((acc, sv) => acc + swingTotal(sv), 0);
+    const resultadoAcoes = acoes.reduce((acc, sv) => acc + (swingResultado(sv) || 0), 0);
     const semCusto = acoes.some(sv => sv.resultado === null);
 
     // limite de isenção
@@ -5349,10 +5475,10 @@ const OptMath = (function(){
     }
 
     // ----- BDRs: sem isenção, 15% sobre o resultado líquido do mês -----
-    const totalBdr = bdrs.reduce((acc, sv) => acc + sv.total, 0);
-    const resultadoBdr = bdrs.reduce((acc, sv) => acc + (sv.resultado || 0), 0);
-    const bdrSemCusto = bdrs.some(sv => sv.resultado === null);
-    const bdrDayTrade = bdrs.some(sv => sv.dayTrade);
+    const totalBdr = bdrs.reduce((acc, sv) => acc + swingTotal(sv), 0);
+    const resultadoBdr = bdrs.reduce((acc, sv) => acc + (swingResultado(sv) || 0), 0);
+    const bdrSemCusto = bdrs.some(sv => swingResultado(sv) === null);
+    const bdrDayTrade = false;
     const impostoBdr = resultadoBdr > 0 ? resultadoBdr * SALES_TAX_RATE : 0;
 
     bdrTotalEl.textContent = fmtMoney(totalBdr);
@@ -5383,7 +5509,14 @@ const OptMath = (function(){
 
     // ----- FIIs (20%) e ETFs de renda variável (15%), sem isenção -----
     const impostoFii = renderGrupoSemIsencao(fiis, FII_TAX_RATE, fiiEls, 'FII', false);
-    const impostoEtf = renderGrupoSemIsencao(etfs, ETF_TAX_RATE, etfEls, 'ETF', true);
+    const impostoEtf = renderGrupoSemIsencao(etfs, ETF_TAX_RATE, etfEls, 'ETF', false);
+    if (etfs.some(sv => isEtfRfTicker(sv.ticker)) && etfEls.taxSub){
+      const base = etfEls.taxSub.textContent || '';
+      etfEls.taxSub.textContent = (base ? base + ' · ' : '') + 'ETF de renda fixa: estimativa de 15%; a alíquota varia de 15% a 25% conforme o prazo';
+    }
+    const resultadoDt = doMes.reduce((acc, sv) => acc + (sv.dtResult || 0), 0);
+    const impostoDt = resultadoDt > 0 ? resultadoDt * DAYTRADE_TAX_RATE : 0;
+    const temDayTrade = doMes.some(sv => sv.dayTrade);
 
     // ----- total do mês -----
     salesTotalTaxSubEl.classList.remove('up','down','flat');
@@ -5392,21 +5525,25 @@ const OptMath = (function(){
       salesTotalTaxSubEl.textContent = 'sem vendas de ações, BDRs, FIIs ou ETFs neste mês';
       salesTotalTaxSubEl.classList.add('flat');
     } else {
-      const totalImposto = impostoAcoes + impostoBdr + impostoFii + impostoEtf;
+      const totalImposto = impostoAcoes + impostoBdr + impostoFii + impostoEtf + impostoDt;
       salesTotalTaxEl.textContent = fmtMoney(totalImposto);
       salesTotalTaxSubEl.textContent = totalImposto > 0
         ? 'DARF código 6015 · vence no último dia útil do mês seguinte'
         : 'nada a recolher pelas estimativas do mês';
       salesTotalTaxSubEl.classList.add(totalImposto > 0 ? 'down' : 'flat');
     }
+    if (salesDayTradeSubEl){
+      salesDayTradeSubEl.textContent = temDayTrade
+        ? 'Day trade no mês: resultado ' + fmtMoneySigned(resultadoDt) + ' · imposto 20% ' + fmtMoney(impostoDt) + ' · sem isenção de R$ 20 mil'
+        : '';
+    }
 
     // ----- resultado líquido das operações no ano (ano do mês selecionado) -----
     // Soma o resultado realizado de todas as vendas de ações, BDRs, FIIs e ETFs de renda variável
     // do ano (lucros menos prejuízos) e desconta o imposto estimado, apurado mês a mês.
-    // Units e ETFs de renda fixa ficam de fora.
     const ano = month.slice(0, 4);
     const doAno = logCompleto.filter(sv => sv.date.startsWith(ano)
-      && (isAcaoTicker(sv.ticker) || isBdrTicker(sv.ticker) || isFiiTicker(sv.ticker) || isEtfTicker(sv.ticker)));
+      && (isAcaoOuUnit(sv.ticker) || isBdrTicker(sv.ticker) || isFiiTicker(sv.ticker) || isEtfQualquer(sv.ticker)));
     salesYearLabelEl.textContent = 'Resultado líquido das operações em ' + ano + ' (após impostos estimados)';
     [salesYearSubEl, salesYearSub2El].forEach(el => { el.classList.remove('up','down','flat'); el.classList.add('flat'); });
     if (doAno.length === 0){
@@ -5445,12 +5582,14 @@ const OptMath = (function(){
       row.className = 'sale-row';
       const dateDisplay = sv.date ? sv.date.split('-').reverse().join('/') : '—';
       const tipoTag = isAcaoTicker(sv.ticker) ? ''
+        : isUnitTicker(sv.ticker) ? '<span class="sale-tag" title="Unit de ação: entra no limite de R$ 20 mil junto com as ações e paga 15% sobre o lucro">unit</span>'
         : isBdrTicker(sv.ticker) ? '<span class="sale-tag" title="BDR: 15% sobre o lucro, sem isenção de R$ 20 mil">BDR</span>'
         : isFiiTicker(sv.ticker) ? '<span class="sale-tag" title="FII: 20% sobre o lucro, sem isenção de R$ 20 mil">FII</span>'
         : isEtfTicker(sv.ticker) ? '<span class="sale-tag" title="ETF de renda variável: 15% sobre o lucro, sem isenção de R$ 20 mil">ETF</span>'
-        : '<span class="sale-tag" title="Unit, ETF de renda fixa ou outro ativo: fora deste cálculo, com regras próprias">fora do cálculo</span>';
+        : isEtfRfTicker(sv.ticker) ? '<span class="sale-tag" title="ETF de renda fixa: estimativa de 15%; a alíquota varia de 15% a 25% conforme o prazo">ETF RF</span>'
+        : '<span class="sale-tag" title="Ativo fora deste cálculo, com regras próprias">fora do cálculo</span>';
       const tags = tipoTag
-                 + (sv.dayTrade ? '<span class="sale-tag warn" title="Compra e venda do mesmo ativo no mesmo dia: pode ser day trade, com regra diferente">day trade?</span>' : '');
+                 + (sv.dayTrade ? '<span class="sale-tag warn" title="Compra e venda do mesmo ativo no mesmo dia: a parte casada paga 20% e não entra na isenção">day trade</span>' : '');
       const res = sv.resultado;
       const resClass = res === null ? 'flat' : res > 0 ? 'up' : res < 0 ? 'down' : 'flat';
       const resPct = (res !== null && sv.avg > 0) ? ' · ' + fmtPct(((sv.price - sv.avg) / sv.avg) * 100) : '';
@@ -5499,9 +5638,14 @@ const OptMath = (function(){
       return;
     }
     if (tipo === 'venda'){
-      const posAtual = computePositions()[ticker];
-      if (!posAtual || posAtual.qty < qty){
-        pBanner.textContent = `Você não tem ${qty} ${ticker} em carteira pra vender.`;
+      const naData = posicaoNaData(ticker, date);
+      if (!naData.primeiraCompra || date < naData.primeiraCompra){
+        pBanner.textContent = `A venda de ${ticker} não pode ser anterior à primeira compra.`;
+        pBanner.className = 'banner show warn';
+        return;
+      }
+      if (naData.qty < qty){
+        pBanner.textContent = `Em ${date.split('-').reverse().join('/')} você tinha ${naData.qty} ${ticker}, não ${qty}.`;
         pBanner.className = 'banner show warn';
         return;
       }
@@ -5517,7 +5661,24 @@ const OptMath = (function(){
     fetchQuotes();
   }
 
+  function posicaoNaData(ticker, date){
+    const sorted = transactions.slice().sort((a, b)=> (a.date || '').localeCompare(b.date || '') || a.id - b.id);
+    let qty = 0;
+    let primeiraCompra = null;
+    sorted.forEach(tx => {
+      if (tx.ticker !== ticker || !tx.date || tx.date > date) return;
+      if (tx.type === 'compra'){
+        qty += tx.qty;
+        if (!primeiraCompra || tx.date < primeiraCompra) primeiraCompra = tx.date;
+      } else {
+        qty = Math.max(0, qty - tx.qty);
+      }
+    });
+    return { qty, primeiraCompra };
+  }
+
   function deleteTransaction(id){
+    if (!confirm('Excluir esta transação?')) return;
     transactions = transactions.filter(tx => tx.id !== id);
     persistTransactions();
     renderPortfolio();
@@ -6247,17 +6408,7 @@ const OptMath = (function(){
     try{
       const d = loadState();
       if (d){
-        watchlist = Array.isArray(d.watchlist) ? d.watchlist : [];
-        positions = d.positions || {};
-        tetos = sanitizeTetos(d.tetos);
-        transactions = Array.isArray(d.portfolioTx) ? d.portfolioTx : [];
-        proventos = sanitizeProventos(d.proventos).rows;
-        token = d.token || '';
-        hgKey = typeof d.hgKey === 'string' ? d.hgKey : '';
-        quotaRenewDay = normRenewDay(d.quotaRenewDay);
-        viewMode = d.viewMode || 'cards';
-        refreshSeconds = normRefresh(d.refreshSeconds);
-        txHistoryCollapsed = !!d.txHistoryCollapsed;
+        aplicarEstado(d);
       } else {
         // Primeira abertura neste navegador: carteira vazia. Não grava nada,
         // para não criar um estado vazio por cima de dados que ainda não existem.
