@@ -1428,8 +1428,7 @@
         </div>
         <div id="salesContainer"></div>
       </div>
-      <div id="salesClassWarn" class="banner" style="position:static;margin-top:10px;"></div>
-      <p class="sales-note">Referência simplificada, sem valor fiscal. Ações (códigos terminados em 3 a 8) e units de ações têm isenção até R$ 20 mil vendidos no mês, somados juntos, e pagam 15% sobre o lucro; BDRs (final 32 a 35 ou 39) pagam 15% sobre qualquer lucro, sem isenção; FIIs pagam 20% sobre qualquer lucro, sem isenção; ETFs de renda variável pagam 15%, sem isenção. ETFs de renda fixa entram com estimativa de 15%, mas a alíquota varia de 15% a 25% conforme o prazo. Códigos terminados em 11 que não estão nas listas de unit ou ETF continuam tratados como FII, e a venda gera um aviso. Day trade (compra e venda do mesmo ativo no mesmo dia) paga 20% sobre o lucro dessa parte e não entra na isenção de R$ 20 mil; o excedente segue a regra normal. O card do ano soma o imposto estimado de cada mês, pelas mesmas regras. Não considera corretagem, emolumentos, IRRF retido nem prejuízos de meses anteriores ou compensação entre ativos (prejuízo de FII só compensa FII). O DARF (código 6015) vence no último dia útil do mês seguinte. Confirme com a nota de corretagem e com um contador.</p>
+      <p class="sales-note">Referência simplificada, sem valor fiscal. Ações (códigos terminados em 3 a 8) e units de ações têm isenção até R$ 20 mil vendidos no mês, somados juntos, e pagam 15% sobre o lucro; BDRs (final 32 a 35 ou 39) pagam 15% sobre qualquer lucro, sem isenção; FIIs pagam 20% sobre qualquer lucro, sem isenção; ETFs de renda variável pagam 15%, sem isenção. ETFs de renda fixa entram com estimativa de 15%, mas a alíquota varia de 15% a 25% conforme o prazo. Códigos terminados em 11 que não estão nas listas de unit ou ETF continuam tratados como FII. Day trade (compra e venda do mesmo ativo no mesmo dia) paga 20% sobre o lucro dessa parte e não entra na isenção de R$ 20 mil; o excedente segue a regra normal. O card do ano soma o imposto estimado de cada mês, pelas mesmas regras. Não considera corretagem, emolumentos, IRRF retido nem prejuízos de meses anteriores ou compensação entre ativos (prejuízo de FII só compensa FII). O DARF (código 6015) vence no último dia útil do mês seguinte. Confirme com a nota de corretagem e com um contador.</p>
     </div>
 
     <div class="tab-panel" id="tabDesempenho" hidden>
@@ -1919,7 +1918,6 @@ const OptMath = (function(){
   const salesTotalTaxEl = document.getElementById('salesTotalTax');
   const salesTotalTaxSubEl = document.getElementById('salesTotalTaxSub');
   const salesDayTradeSubEl = document.getElementById('salesDayTradeSub');
-  const salesClassWarnEl = document.getElementById('salesClassWarn');
   const salesYearLabelEl = document.getElementById('salesYearLabel');
   const salesYearSubEl = document.getElementById('salesYearSub');
   const salesYearSub2El = document.getElementById('salesYearSub2');
@@ -5258,9 +5256,8 @@ const OptMath = (function(){
   function isEtfRfTicker(t){ return ETF_RF_TICKERS.has(t); }
   function isAcaoOuUnit(t){ return isAcaoTicker(t) || isUnitTicker(t); }
   function isEtfQualquer(t){ return isEtfTicker(t) || isEtfRfTicker(t); }
-  // Código em 11 fora das listas continua como FII, e a venda mostra um aviso.
+  // Código em 11 fora das listas continua como FII.
   function isFiiTicker(t){ return is11Ticker(t) && !ETF_RV_TICKERS.has(t) && !UNIT_TICKERS.has(t) && !ETF_RF_TICKERS.has(t); }
-  function vendaOnzeSemLista(t){ return is11Ticker(t) && isFiiTicker(t); }
   const FII_TAX_RATE = 0.20;
   const ETF_TAX_RATE = 0.15;
   const DAYTRADE_TAX_RATE = 0.20;
@@ -5539,16 +5536,6 @@ const OptMath = (function(){
       salesDayTradeSubEl.textContent = temDayTrade
         ? 'Day trade no mês: resultado ' + fmtMoneySigned(resultadoDt) + ' · imposto 20% ' + fmtMoney(impostoDt) + ' · sem isenção de R$ 20 mil'
         : '';
-    }
-    if (salesClassWarnEl){
-      const semLista = doMes.filter(sv => vendaOnzeSemLista(sv.ticker));
-      if (semLista.length){
-        salesClassWarnEl.className = 'banner show warn';
-        salesClassWarnEl.textContent = 'Há venda de código terminado em 11 que não está na lista de units nem de ETFs. Ela foi tratada como FII. Confira se é unit, ETF ou FII.';
-      } else {
-        salesClassWarnEl.className = 'banner';
-        salesClassWarnEl.textContent = '';
-      }
     }
 
     // ----- resultado líquido das operações no ano (ano do mês selecionado) -----
