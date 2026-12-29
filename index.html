@@ -504,6 +504,26 @@
   .banner.warn{background:var(--amber-soft);color:var(--amber);border:1px solid rgba(214,178,96,0.3);}
   .banner.note{background:var(--surface-2);color:var(--text-muted);border:1px solid var(--border-soft);}
   .banner button{margin-left:10px;border:1px solid currentColor;background:transparent;color:inherit;border-radius:6px;padding:3px 8px;font:inherit;cursor:pointer;}
+  .rf-box{margin-top:22px;}
+  .rf-head{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:8px;}
+  .rf-head h3{margin:0;}
+  .rf-actions{display:flex;flex-wrap:wrap;gap:8px;}
+  .rf-actions button,.rf-form button{border:1px solid var(--border);background:var(--surface-2);color:var(--text);border-radius:8px;padding:7px 10px;font:inherit;cursor:pointer;}
+  .rf-note,.rf-aviso{font-size:12px;color:var(--text-dim);margin:6px 0 10px;}
+  .rf-aviso{color:var(--amber);}
+  .rf-grupo{border:1px solid var(--border);border-radius:10px;margin:8px 0;background:var(--surface);}
+  .rf-grupo>button{width:100%;display:flex;justify-content:space-between;gap:8px;background:none;border:0;color:var(--text);font:inherit;padding:10px 12px;cursor:pointer;text-align:left;}
+  .rf-linha{display:grid;grid-template-columns:1.4fr repeat(5,minmax(0,1fr)) auto;gap:6px;padding:8px 12px;border-top:1px solid var(--border-soft);font-size:12px;}
+  .rf-linha b{display:block;color:var(--text-dim);font-weight:500;font-size:10px;text-transform:uppercase;}
+  .rf-venc{color:var(--amber);}
+  .rf-form{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:8px 0 12px;}
+  .rf-form[hidden],.rf-previa[hidden],.rf-grupo>div[hidden]{display:none;}
+  .rf-form input,.rf-form select{width:100%;}
+  .rf-previa{border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin:8px 0;}
+  @media (max-width:800px){
+    .rf-linha{grid-template-columns:1fr 1fr;}
+    .rf-form{grid-template-columns:1fr 1fr;}
+  }
   #curvaWrap{position:relative;}
   .curva-tip{
     position:absolute;z-index:3;display:none;pointer-events:none;
@@ -1253,6 +1273,22 @@
     </div>
 
     <div class="tab-panel" id="tabCarteira" hidden>
+      <div class="market-summary" id="patrimonioSummary">
+        <div class="summary-card">
+          <span class="summary-label">Patrimônio</span>
+          <span class="summary-value" id="patTotal">R$ 0,00</span>
+          <span class="summary-change flat" id="patNota">B3 + renda fixa bruta</span>
+        </div>
+        <div class="summary-card">
+          <span class="summary-label">B3</span>
+          <span class="summary-value" id="patB3">R$ 0,00</span>
+        </div>
+        <div class="summary-card">
+          <span class="summary-label">Renda fixa bruta</span>
+          <span class="summary-value" id="patRf">R$ 0,00</span>
+        </div>
+      </div>
+
       <div class="market-summary" id="portfolioSummary">
         <div class="summary-card">
           <span class="summary-label">Investido</span>
@@ -1320,6 +1356,31 @@
         </div>
         <div id="transactionsContainer"></div>
       </div>
+
+      <section class="rf-box" id="rfBox">
+        <div class="rf-head">
+          <h3 class="tx-title">Renda fixa</h3>
+          <div class="rf-actions">
+            <button type="button" id="rfAddBtn">Cadastrar</button>
+            <button type="button" id="rfImportBtn">Importar extrato</button>
+            <input type="file" id="rfImportInput" accept="application/pdf" hidden>
+          </div>
+        </div>
+        <p class="rf-note">Saldos estimados a partir do último extrato ou do cadastro. CDB tem IR e IOF; LCI e LCA são isentas. O patrimônio usa o valor bruto, na mesma base das ações.</p>
+        <p class="rf-aviso" id="rfAviso" hidden></p>
+        <div id="rfPrevia" hidden></div>
+        <form class="rf-form" id="rfForm" hidden>
+          <input type="text" id="rfProduto" placeholder="Produto" maxlength="60">
+          <select id="rfTipo"><option>CDB</option><option>LCI</option><option>LCA</option></select>
+          <input type="text" id="rfTaxa" placeholder="100% do CDI ou 12,5% a.a.">
+          <input type="date" id="rfInicio">
+          <input type="date" id="rfVenc">
+          <input type="number" id="rfAplicado" placeholder="Valor aplicado" min="0" step="0.01">
+          <input type="number" id="rfBruto" placeholder="Saldo bruto, se já souber" min="0" step="0.01">
+          <button type="submit">Salvar</button>
+        </form>
+        <div id="rfLista"></div>
+      </section>
     </div>
 
     <div class="tab-panel" id="tabVendas" hidden>
@@ -1821,6 +1882,7 @@ const OptMath = (function(){
 })();
 </script>
 <script src="xlsx-lite.js"></script>
+<script src="rf-calc.js"></script>
 <script>
 (function(){
   let watchlist = [];
@@ -1828,6 +1890,7 @@ const OptMath = (function(){
   let positions = {}; // { TICKER: { buyPrice, qty } }
   let tetos = {};     // { TICKER: preço teto digitado na aba Carteira }
   let transactions = []; // [{ id, ticker, type: 'compra'|'venda', qty, price, date }]
+  let rendaFixa = []; // aplicações de CDB, LCI e LCA
   let proventos = []; // relatório B3 "Proventos Recebidos": dividendo, JCP e outros, já líquidos
   let token = '';
   let refreshSeconds = 600;
@@ -4146,6 +4209,7 @@ const OptMath = (function(){
         tetos,
         portfolioTx: transactions,
         proventos,
+        rendaFixa,
         token,
         hgKey,
         quotaRenewDay,
@@ -4176,6 +4240,7 @@ const OptMath = (function(){
     tetos = sanitizeTetos(d.tetos);
     transactions = Array.isArray(d.portfolioTx) ? d.portfolioTx : [];
     proventos = sanitizeProventos(d.proventos).rows;
+    rendaFixa = sanitizeRendaFixa(d.rendaFixa).rows;
     token = d.token || '';
     hgKey = typeof d.hgKey === 'string' ? d.hgKey : '';
     quotaRenewDay = normRenewDay(d.quotaRenewDay);
@@ -4224,6 +4289,7 @@ const OptMath = (function(){
       tetos,
       portfolioTx: transactions,
       proventos,
+      rendaFixa,
       token,
       viewMode,
       refreshSeconds,
@@ -4278,6 +4344,8 @@ const OptMath = (function(){
 
     const prov = sanitizeProventos(d.proventos);
     dropped += prov.dropped;
+    const rf = sanitizeRendaFixa(d.rendaFixa);
+    dropped += rf.dropped;
 
     return {
       watchlist: wl,
@@ -4285,6 +4353,7 @@ const OptMath = (function(){
       tetos: sanitizeTetos(d.tetos),
       transactions: txs,
       proventos: prov.rows,
+      rendaFixa: rf.rows,
       token: typeof d.token === 'string' ? d.token.trim().slice(0, 200) : '',
       viewMode: d.viewMode === 'table' ? 'table' : 'cards',
       dropped: dropped
@@ -4998,13 +5067,14 @@ const OptMath = (function(){
         const nPos = Object.keys(positions || {}).length;
         const nTx = transactions.length;
         const nProv = proventos.length;
+        const nRf = rendaFixa.length;
         const ok = confirm('Importar este backup substitui o que está neste navegador:\n'
-          + nPos + ' posições, ' + nTx + ' transações, ' + nProv + ' proventos.\nContinuar?');
+          + nPos + ' posições, ' + nTx + ' transações, ' + nProv + ' proventos, ' + nRf + ' aplicações de renda fixa.\nContinuar?');
         if (!ok) return;
         try{
           localStorage.setItem(BACKUP_UNDO_KEY, JSON.stringify({
-            watchlist, positions, tetos, portfolioTx: transactions, proventos,
-            token, hgKey, quotaRenewDay, viewMode, refreshSeconds, txHistoryCollapsed
+            watchlist, positions, tetos,         portfolioTx: transactions, proventos, rendaFixa,
+        token, hgKey, quotaRenewDay, viewMode, refreshSeconds, txHistoryCollapsed
           }));
         }catch(e){}
         watchlist = s.watchlist;
@@ -5012,6 +5082,7 @@ const OptMath = (function(){
         tetos = s.tetos;
         transactions = s.transactions;
         proventos = s.proventos;
+        rendaFixa = s.rendaFixa;
         token = s.token;
         viewMode = s.viewMode;
         refreshSeconds = normRefresh(d.refreshSeconds);
@@ -5236,6 +5307,360 @@ const OptMath = (function(){
       });
     }
     renderSales();
+    renderPatrimonioERendaFixa();
+  }
+
+  const RF_CDI_KEY = 'painelB3_cdi_sgs12_v1';
+  let rfCdi = null;
+  let rfCdiAviso = '';
+  let rfEditId = null;
+  let rfPreviaAtual = null;
+
+  function sanitizeRendaFixa(src){
+    const rows = [];
+    let dropped = 0;
+    (Array.isArray(src) ? src : []).forEach(item => {
+      if (!item || typeof item !== 'object'){ dropped++; return; }
+      const taxa = RfCalc.lerTaxa(item.taxaTexto);
+      const ok = typeof item.id === 'string' && item.id
+        && typeof item.produto === 'string' && item.produto.trim()
+        && /^(CDB|LCI|LCA)$/.test(item.tipo)
+        && taxa
+        && typeof item.inicio === 'string' && DAY_RE.test(item.inicio)
+        && typeof item.vencimento === 'string' && DAY_RE.test(item.vencimento)
+        && typeof item.aplicado === 'number' && item.aplicado >= 0
+        && typeof item.principal === 'number' && item.principal >= 0
+        && typeof item.refData === 'string' && DAY_RE.test(item.refData)
+        && typeof item.refBruto === 'number' && item.refBruto >= 0
+        && typeof item.refLiquido === 'number' && item.refLiquido >= 0;
+      if (!ok){ dropped++; return; }
+      rows.push({
+        id: item.id.slice(0, 40),
+        origem: item.origem === 'extrato' ? 'extrato' : 'manual',
+        nota: typeof item.nota === 'string' ? item.nota.slice(0, 24) : '',
+        produto: item.produto.trim().slice(0, 60),
+        tipo: item.tipo,
+        taxaTexto: String(item.taxaTexto).slice(0, 24),
+        inicio: item.inicio,
+        vencimento: item.vencimento,
+        aplicado: item.aplicado,
+        principal: item.principal,
+        refData: item.refData,
+        refBruto: item.refBruto,
+        refLiquido: item.refLiquido,
+        encerrada: item.encerrada === true,
+        ultimoBruto: typeof item.ultimoBruto === 'number' ? item.ultimoBruto : item.refBruto,
+        ultimoLiquido: typeof item.ultimoLiquido === 'number' ? item.ultimoLiquido : item.refLiquido,
+        ultimoEm: typeof item.ultimoEm === 'string' && DAY_RE.test(item.ultimoEm) ? item.ultimoEm : item.refData
+      });
+    });
+    return { rows, dropped };
+  }
+
+  function rfHoje(){ return spDayStr(Date.now()); }
+  function rfDiaUtil(iso){
+    const d = new Date(iso + 'T12:00:00Z');
+    const wd = d.getUTCDay();
+    if (wd === 0 || wd === 6) return false;
+    const fer = holidaysCache[iso.slice(0, 4)];
+    return !(fer && fer.has(iso));
+  }
+  function rfSomarDia(iso){
+    const d = new Date(iso + 'T12:00:00Z');
+    d.setUTCDate(d.getUTCDate() + 1);
+    return d.toISOString().slice(0, 10);
+  }
+  function rfTaxasCdi(de, ate){
+    const mapa = {};
+    (rfCdi || []).forEach(p => { if (p && p.data && p.valor != null) mapa[p.data] = p.valor; });
+    const taxas = [];
+    let dia = rfSomarDia(de);
+    let faltou = false;
+    while (dia <= ate){
+      if (rfDiaUtil(dia)){
+        if (mapa[dia] == null) faltou = true;
+        else taxas.push(mapa[dia]);
+      }
+      dia = rfSomarDia(dia);
+    }
+    return { taxas, faltou };
+  }
+  function rfDiasUteis(de, ate){
+    let n = 0, dia = rfSomarDia(de);
+    while (dia <= ate){
+      if (rfDiaUtil(dia)) n++;
+      dia = rfSomarDia(dia);
+    }
+    return n;
+  }
+  function rfAvaliar(app, hoje){
+    const limite = app.vencimento < hoje ? app.vencimento : hoje;
+    const vencida = hoje >= app.vencimento;
+    if (app.encerrada) return { bruto: 0, liquido: 0, rendimento: 0, vencida, encerrada: true };
+    if (limite <= app.refData){
+      return { bruto: app.refBruto, liquido: app.refLiquido, rendimento: Math.max(0, app.refBruto - app.principal), vencida };
+    }
+    const taxa = RfCalc.lerTaxa(app.taxaTexto);
+    let fator = 1;
+    if (taxa.tipo === 'pre') fator = RfCalc.fatorPrefixado(taxa.pct, rfDiasUteis(app.refData, limite));
+    else {
+      const cdi = rfTaxasCdi(app.refData, limite);
+      if (cdi.faltou) {
+        rfCdiAviso = 'O Banco Central não trouxe o CDI de todos os dias. Mantive o último saldo conhecido.';
+        return { bruto: app.ultimoBruto, liquido: app.ultimoLiquido, rendimento: Math.max(0, app.ultimoBruto - app.principal), vencida, parado: true };
+      }
+      fator = RfCalc.fatorCdi(taxa.pct, cdi.taxas);
+    }
+    const bruto = app.refBruto * fator;
+    let liquido = bruto;
+    if (app.tipo === 'CDB') liquido = RfCalc.impostoCdb(bruto, app.principal, app.inicio, limite).liquido;
+    return { bruto, liquido, rendimento: Math.max(0, bruto - app.principal), vencida };
+  }
+
+  async function rfCarregarCdi(){
+    const hoje = rfHoje();
+    try{
+      const salvo = JSON.parse(localStorage.getItem(RF_CDI_KEY) || 'null');
+      if (salvo && salvo.dia === hoje && Array.isArray(salvo.rows)) rfCdi = salvo.rows;
+    }catch(e){}
+    if (rfCdi && rfCdi.length) return;
+    const inicio = rendaFixa.reduce((m, a) => a.refData < m ? a.refData : m, hoje);
+    const di = inicio.split('-').reverse().join('/');
+    const df = hoje.split('-').reverse().join('/');
+    try{
+      const res = await fetch('https://api.bcb.gov.br/dados/serie/bcdata.sgs.12/dados?formato=json&dataInicial=' + di + '&dataFinal=' + df);
+      const data = await res.json();
+      if (!Array.isArray(data) || !data.length) throw new Error('vazio');
+      rfCdi = data.map(p => ({ data: String(p.data).split('/').reverse().join('-'), valor: parseFloat(String(p.valor).replace(',', '.')) }));
+      localStorage.setItem(RF_CDI_KEY, JSON.stringify({ dia: hoje, rows: rfCdi }));
+      rfCdiAviso = '';
+    }catch(e){
+      try{
+        const salvo = JSON.parse(localStorage.getItem(RF_CDI_KEY) || 'null');
+        if (salvo && Array.isArray(salvo.rows) && salvo.rows.length){
+          rfCdi = salvo.rows;
+          rfCdiAviso = 'Não consegui atualizar o CDI agora. Usei o último CDI salvo.';
+          return;
+        }
+      }catch(err){}
+      rfCdiAviso = 'Não consegui buscar o CDI. O saldo de renda fixa ficou no último valor conhecido.';
+    }
+  }
+
+  function rfValorB3(){
+    const pos = computePositions();
+    let total = 0, parcial = false;
+    Object.keys(pos).forEach(t => {
+      if (!(pos[t].qty > 0)) return;
+      const q = quotes[t];
+      if (q && q.regularMarketPrice != null) total += q.regularMarketPrice * pos[t].qty;
+      else parcial = true;
+    });
+    return { total, parcial };
+  }
+
+  function renderPatrimonioERendaFixa(){
+    const hoje = rfHoje();
+    const b3 = rfValorB3();
+    let rfBruto = 0;
+    const grupos = {};
+    rendaFixa.filter(a => !a.encerrada).forEach(app => {
+      const v = rfAvaliar(app, hoje);
+      if (!v.parado){
+        app.ultimoBruto = v.bruto;
+        app.ultimoLiquido = v.liquido;
+        app.ultimoEm = hoje;
+      }
+      rfBruto += v.bruto;
+      (grupos[app.produto] = grupos[app.produto] || []).push({ app, v });
+    });
+    const patTotal = document.getElementById('patTotal');
+    const patB3 = document.getElementById('patB3');
+    const patRf = document.getElementById('patRf');
+    if (patTotal){
+      patB3.textContent = fmtMoney(b3.total) + (b3.parcial ? '*' : '');
+      patRf.textContent = fmtMoney(rfBruto);
+      patTotal.textContent = fmtMoney(b3.total + rfBruto) + (b3.parcial ? '*' : '');
+    }
+    const aviso = document.getElementById('rfAviso');
+    if (aviso){
+      aviso.hidden = !rfCdiAviso;
+      aviso.textContent = rfCdiAviso;
+    }
+    const lista = document.getElementById('rfLista');
+    if (!lista) return;
+    const nomes = Object.keys(grupos);
+    if (!nomes.length){
+      lista.innerHTML = '<div class="tx-empty">Nenhuma aplicação de renda fixa. Cadastre ou importe o extrato.</div>';
+      return;
+    }
+    lista.innerHTML = nomes.map(nome => {
+      const itens = grupos[nome];
+      const bruto = itens.reduce((s, it) => s + it.v.bruto, 0);
+      const liquido = itens.reduce((s, it) => s + it.v.liquido, 0);
+      const linhas = itens.map(it => {
+        const a = it.app, v = it.v;
+        return `<div class="rf-linha">
+          <span><b>Aplicação</b>${esc(a.tipo)} · ${esc(a.taxaTexto)}<br>${esc(a.inicio.split('-').reverse().join('/'))} → ${esc(a.vencimento.split('-').reverse().join('/'))}${v.vencida ? ' <span class="rf-venc">vencida</span>' : ''}</span>
+          <span><b>Rendimento</b>${fmtMoney(v.rendimento)}</span>
+          <span><b>Bruto</b>${fmtMoney(v.bruto)}</span>
+          <span><b>Líquido</b>${fmtMoney(v.liquido)}</span>
+          <span><b>Nota</b>${esc(a.nota || 'manual')}</span>
+          <span>
+            <button type="button" data-rf="edit" data-id="${esc(a.id)}">Editar</button>
+            <button type="button" data-rf="resg" data-id="${esc(a.id)}">Resgatar</button>
+            <button type="button" data-rf="saldo" data-id="${esc(a.id)}">Corrigir saldo</button>
+            <button type="button" data-rf="del" data-id="${esc(a.id)}">Excluir</button>
+          </span>
+        </div>`;
+      }).join('');
+      return `<div class="rf-grupo"><button type="button" data-rf-grupo="${esc(nome)}"><span>${esc(nome)} · ${itens.length}</span><span>${fmtMoney(bruto)} bruto · ${fmtMoney(liquido)} líquido</span></button><div hidden>${linhas}</div></div>`;
+    }).join('');
+  }
+
+  function rfSalvar(){ queueSave(); renderPatrimonioERendaFixa(); }
+
+  function rfLigar(){
+    const form = document.getElementById('rfForm');
+    const addBtn = document.getElementById('rfAddBtn');
+    const importBtn = document.getElementById('rfImportBtn');
+    const input = document.getElementById('rfImportInput');
+    if (!form || form.dataset.ligado) return;
+    form.dataset.ligado = '1';
+    addBtn.addEventListener('click', () => { rfEditId = null; form.hidden = !form.hidden; });
+    form.addEventListener('submit', ev => {
+      ev.preventDefault();
+      const taxaTexto = document.getElementById('rfTaxa').value.trim();
+      const taxa = RfCalc.lerTaxa(taxaTexto);
+      const aplicado = parseFloat(document.getElementById('rfAplicado').value);
+      const brutoInf = parseFloat(document.getElementById('rfBruto').value);
+      const inicio = document.getElementById('rfInicio').value;
+      const venc = document.getElementById('rfVenc').value;
+      const produto = document.getElementById('rfProduto').value.trim();
+      if (!produto || !taxa || !inicio || !venc || !(aplicado >= 0)){
+        showBanner('Preencha produto, taxa (100% do CDI ou 12,5% a.a.), datas e valor aplicado.', 'warn');
+        return;
+      }
+      const bruto = isFinite(brutoInf) ? brutoInf : aplicado;
+      const hoje = rfHoje();
+      const base = {
+        produto, tipo: document.getElementById('rfTipo').value, taxaTexto,
+        inicio, vencimento: venc, aplicado, principal: aplicado,
+        refData: isFinite(brutoInf) ? hoje : inicio,
+        refBruto: bruto,
+        refLiquido: bruto,
+        encerrada: false
+      };
+      if (rfEditId){
+        const app = rendaFixa.find(a => a.id === rfEditId);
+        if (app) Object.assign(app, base, { principal: app.principal, nota: app.nota, origem: app.origem });
+      } else {
+        rendaFixa.push(Object.assign({ id: 'rf' + Date.now(), origem: 'manual', nota: '' }, base));
+      }
+      form.hidden = true;
+      rfSalvar();
+    });
+    importBtn.addEventListener('click', () => input.click());
+    input.addEventListener('change', () => { if (input.files[0]) rfImportar(input.files[0]); input.value = ''; });
+    document.getElementById('rfLista').addEventListener('click', ev => {
+      const grupo = ev.target.closest('[data-rf-grupo]');
+      if (grupo){ const box = grupo.nextElementSibling; box.hidden = !box.hidden; return; }
+      const btn = ev.target.closest('[data-rf]');
+      if (!btn) return;
+      const app = rendaFixa.find(a => a.id === btn.dataset.id);
+      if (!app) return;
+      if (btn.dataset.rf === 'del'){
+        if (!confirm('Excluir esta aplicação?')) return;
+        rendaFixa = rendaFixa.filter(a => a.id !== app.id);
+        rfSalvar();
+      } else if (btn.dataset.rf === 'saldo'){
+        const v = parseFloat(prompt('Novo saldo bruto de referência', String(app.ultimoBruto || app.refBruto)));
+        if (!isFinite(v) || v < 0) return;
+        app.refData = rfHoje();
+        app.refBruto = v;
+        app.refLiquido = app.tipo === 'CDB' ? RfCalc.impostoCdb(v, app.principal, app.inicio, app.refData).liquido : v;
+        app.ultimoBruto = app.refBruto;
+        app.ultimoLiquido = app.refLiquido;
+        rfSalvar();
+      } else if (btn.dataset.rf === 'resg'){
+        const v = parseFloat(prompt('Valor bruto resgatado. Use o saldo bruto atual para resgate total.', ''));
+        if (!isFinite(v) || v <= 0) return;
+        const atual = rfAvaliar(app, rfHoje());
+        if (v >= atual.bruto - 0.005){
+          if (!confirm('Encerrar esta aplicação?')) return;
+          app.encerrada = true;
+        } else {
+          const frac = (atual.bruto - v) / atual.bruto;
+          app.principal = app.principal * frac;
+          app.refData = rfHoje();
+          app.refBruto = atual.bruto - v;
+          app.refLiquido = app.tipo === 'CDB' ? RfCalc.impostoCdb(app.refBruto, app.principal, app.inicio, app.refData).liquido : app.refBruto;
+        }
+        rfSalvar();
+      } else if (btn.dataset.rf === 'edit'){
+        rfEditId = app.id;
+        form.hidden = false;
+        document.getElementById('rfProduto').value = app.produto;
+        document.getElementById('rfTipo').value = app.tipo;
+        document.getElementById('rfTaxa').value = app.taxaTexto;
+        document.getElementById('rfInicio').value = app.inicio;
+        document.getElementById('rfVenc').value = app.vencimento;
+        document.getElementById('rfAplicado').value = app.aplicado;
+        document.getElementById('rfBruto').value = app.refBruto;
+      }
+    });
+  }
+
+  async function rfImportar(file){
+    try{
+      if (!window.RfExtrato){
+        await new Promise((ok, bad) => {
+          const s = document.createElement('script');
+          s.src = 'rf-extrato.js';
+          s.onload = ok;
+          s.onerror = () => bad(new Error('Não consegui abrir o leitor do extrato.'));
+          document.head.appendChild(s);
+        });
+      }
+      const lido = await RfExtrato.lerExtrato(await file.arrayBuffer());
+      rfPreviaAtual = lido;
+      const notas = new Set();
+      lido.grupos.forEach(g => g.linhas.forEach(l => notas.add(l.nota)));
+      const sumidas = rendaFixa.filter(a => a.origem === 'extrato' && a.nota && !a.encerrada && !notas.has(a.nota));
+      const box = document.getElementById('rfPrevia');
+      box.hidden = false;
+      box.className = 'rf-previa';
+      box.innerHTML = '<b>Prévia do extrato · posição em ' + esc(lido.posicaoEm.split('-').reverse().join('/')) + '</b>'
+        + lido.grupos.map(g => '<div>' + esc(g.produto) + ': ' + g.linhas.length + ' aplicações, bruto ' + fmtMoney(g.brutoTotal) + '</div>').join('')
+        + (lido.avisos.length ? '<p class="rf-aviso">' + lido.avisos.map(esc).join('<br>') + '</p>' : '')
+        + (sumidas.length ? '<p>Notas que não vieram neste extrato: ' + sumidas.map(a => esc(a.nota)).join(', ') + '. <label><input type="checkbox" id="rfEncerrarSumidas" checked> Marcar como encerradas</label></p>' : '')
+        + '<button type="button" id="rfConfirmaImport">Confirmar importação</button>';
+      document.getElementById('rfConfirmaImport').onclick = () => rfConfirmarImport(sumidas);
+    }catch(e){
+      showBanner(e && e.message ? e.message : 'Não reconheci este PDF.', 'error');
+    }
+  }
+
+  function rfConfirmarImport(sumidas){
+    const lido = rfPreviaAtual;
+    if (!lido) return;
+    lido.grupos.forEach(g => g.linhas.forEach(l => {
+      const atual = rendaFixa.find(a => a.origem === 'extrato' && a.nota === l.nota);
+      const reg = {
+        origem: 'extrato', nota: l.nota, produto: g.produto, tipo: l.tipo, taxaTexto: l.taxaTexto,
+        inicio: l.inicio, vencimento: l.vencimento, aplicado: l.aplicado, principal: l.principal,
+        refData: lido.posicaoEm, refBruto: l.bruto, refLiquido: l.liquido, encerrada: false,
+        ultimoBruto: l.bruto, ultimoLiquido: l.liquido, ultimoEm: lido.posicaoEm
+      };
+      if (atual) Object.assign(atual, reg);
+      else rendaFixa.push(Object.assign({ id: 'rf' + l.nota }, reg));
+    }));
+    const chk = document.getElementById('rfEncerrarSumidas');
+    if (chk && chk.checked) sumidas.forEach(a => { a.encerrada = true; });
+    document.getElementById('rfPrevia').hidden = true;
+    rfPreviaAtual = null;
+    rfSalvar();
+    showBanner('Extrato importado. Aplicações manuais não foram alteradas.', 'note');
   }
 
   // ===== Vendas do mês (limite de isenção de R$ 20 mil em ações) =====
@@ -6433,6 +6858,8 @@ const OptMath = (function(){
     renderRows();
     renderTape();
     renderPortfolio();
+    rfLigar();
+    rfCarregarCdi().then(() => renderPatrimonioERendaFixa());
     renderIbov();
     renderEtfCards();
     renderLastUpdated();
