@@ -513,17 +513,21 @@
   .rf-aviso{color:var(--amber);}
   .rf-menu{position:relative;display:flex;justify-content:flex-end;}
   .rf-menu>button,.rf-menu-lista button,.rf-previa button,.rf-abrir{border:1px solid var(--border);background:var(--surface-2);color:var(--text);border-radius:8px;padding:5px 8px;font:inherit;font-size:12px;cursor:pointer;}
-  .rf-menu-lista{position:absolute;right:0;top:100%;z-index:3;display:flex;flex-direction:column;gap:4px;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:6px;min-width:150px;}
+  .rf-menu-lista{position:absolute;right:0;top:100%;z-index:20;display:flex;flex-direction:column;gap:4px;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:6px;min-width:150px;}
   .rf-menu-lista[hidden],.rf-sub[hidden]{display:none;}
   .rf-menu-nota{font-size:11px;color:var(--text-dim);padding:2px 4px 4px;}
-  .rf-row{display:grid;grid-template-columns:minmax(150px,1.4fr) 120px 150px 160px 140px 78px;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--border-soft);font-size:13.5px;}
+  #rfLista.table-wrap{overflow:visible;}
+  .rf-row{display:grid;grid-template-columns:minmax(120px,1fr) minmax(100px,0.9fr) minmax(132px,1fr) minmax(150px,1.05fr) minmax(118px,0.9fr) 72px;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--border-soft);font-size:13.5px;}
+  .rf-row > *{min-width:0;}
+  .rf-row > :last-child{overflow:visible;}
   .rf-row:last-child{border-bottom:none;}
-  .rf-headrow{font-family:var(--font-mono);font-size:11px;color:var(--text-dim);text-transform:uppercase;letter-spacing:0.07em;background:var(--surface-2);padding:10px 16px;}
+  .rf-headrow{font-family:var(--font-mono);font-size:11px;color:var(--text-dim);text-transform:uppercase;letter-spacing:0.07em;background:var(--surface-2);padding:10px 16px;border-radius:11px 11px 0 0;}
   .rf-row .num{text-align:right;font-family:var(--font-mono);}
   .rf-sub{background:var(--surface-2);}
-  .rf-subnome{font-size:12px;color:var(--text-muted);}
+  .rf-subnome{display:block;padding-left:16px;font-size:12px;color:var(--text-muted);}
+  .rf-menu-lista.rf-menu-acima{top:auto;bottom:100%;}
   .rf-mini{display:block;margin-top:2px;font-family:var(--font-display);font-size:11px;font-weight:500;color:var(--text-dim);white-space:nowrap;}
-  .rf-peso{margin-left:10px;font-family:var(--font-mono);font-size:11.5px;font-weight:500;color:var(--text-dim);white-space:nowrap;}
+  .rf-peso,.rf-qtd{margin-left:10px;font-family:var(--font-mono);font-size:11.5px;font-weight:500;color:var(--text-dim);white-space:nowrap;}
   .rf-venc{color:var(--amber);}
   .rf-form{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:8px 0 12px;}
   .rf-form[hidden],.rf-previa[hidden]{display:none;}
@@ -536,11 +540,15 @@
     .rf-row:not(.rf-headrow) > :nth-child(5){grid-column:3;grid-row:1;}
     .rf-row:not(.rf-headrow) > :nth-child(2){grid-column:1;grid-row:2;text-align:left;}
     .rf-row:not(.rf-headrow) > :nth-child(3){grid-column:2 / 4;grid-row:2;text-align:left;}
-    .rf-row:not(.rf-headrow) > :nth-child(4){grid-column:1 / 4;grid-row:3;text-align:left;}
-    .rf-row:not(.rf-headrow) > :nth-child(6){grid-column:1 / 4;grid-row:4;justify-content:flex-start;}
+    .rf-row:not(.rf-headrow) > :nth-child(4){grid-column:1 / 3;grid-row:3;display:grid;grid-template-columns:auto 1fr;justify-items:end;align-items:center;text-align:right;gap:1px 10px;}
+    .rf-row:not(.rf-headrow) > :nth-child(4)::before{content:attr(data-label);grid-column:1;grid-row:1 / span 3;justify-self:start;align-self:center;font-family:var(--font-mono);font-size:10.5px;font-weight:500;color:var(--text-dim);text-transform:uppercase;letter-spacing:0.06em;}
+    .rf-row:not(.rf-headrow) > :nth-child(4) .pos-total-val,
+    .rf-row:not(.rf-headrow) > :nth-child(4) .rf-mini{grid-column:2;}
+    .rf-row:not(.rf-headrow) > :nth-child(6){grid-column:3;grid-row:3;justify-content:flex-end;align-self:center;}
+    .rf-menu>button,.rf-abrir{padding:4px 7px;}
     .rf-row:not(.rf-headrow) .rf-mini{white-space:normal;}
     .rf-row:not(.rf-headrow) > *{min-width:0;}
-    .rf-row:not(.rf-headrow) > :nth-child(n+2):nth-child(-n+4)::before{
+    .rf-row:not(.rf-headrow) > :nth-child(n+2):nth-child(-n+3)::before{
       content:attr(data-label);display:block;margin-bottom:2px;
       font-family:var(--font-mono);font-size:10.5px;font-weight:500;
       color:var(--text-dim);text-transform:uppercase;letter-spacing:0.06em;
@@ -700,6 +708,7 @@
 
   .table-wrap:not(.card-mode){overflow-x:auto;}
   .table-wrap:not(.card-mode) .row{min-width:840px;}
+  #rfLista.table-wrap:not(.card-mode){overflow:visible;}
 
   .tx-form{
     flex-wrap:wrap;
@@ -5590,20 +5599,26 @@ const OptMath = (function(){
       const inicios = itens.map(it => it.app.inicio).sort();
       const vencida = itens.some(it => it.v.vencida);
       const peso = rfBruto > 0 ? ((bruto / rfBruto) * 100).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + '%' : '';
-      const vencTxt = vencs[0] === vencs[vencs.length - 1] ? dataBrCurta(vencs[0]) : dataBrCurta(vencs[0]) + ' – ' + dataBrCurta(vencs[vencs.length - 1]);
-      const inicioTxt = inicios[0] === inicios[inicios.length - 1] ? dataBrCurta(inicios[0]) : dataBrCurta(inicios[0]) + ' – ' + dataBrCurta(inicios[inicios.length - 1]);
+      const mesAno = iso => iso.slice(5, 7) + '/' + iso.slice(0, 4);
+      const grupo = itens.length > 1 && !sub;
+      const vencTxt = vencs[0] === vencs[vencs.length - 1]
+        ? dataBrCurta(vencs[0])
+        : (grupo ? mesAno(vencs[0]) + ' a ' + mesAno(vencs[vencs.length - 1]) : dataBrCurta(vencs[0]) + ' – ' + dataBrCurta(vencs[vencs.length - 1]));
+      const inicioTxt = grupo
+        ? 'desde ' + dataBrCurta(inicios[0])
+        : 'aplicado em ' + dataBrCurta(inicios[0]);
       const taxaTxt = taxas.length === 1 ? taxas[0] : 'taxas diferentes';
       const tipoTxt = tipos.length === 1 ? tipos[0] : tipos.join(', ');
       const titulo = sub
-        ? `<span class="rf-subnome">Aplicação de ${esc(dataBrCurta(itens[0].app.inicio))}</span>`
-        : `<span class="pos-ticker">${esc(nome)}<span class="rf-peso">${peso}</span></span>`;
+        ? `<span class="rf-subnome">${esc(nome)}</span>`
+        : `<span class="pos-ticker">${esc(nome)}<span class="rf-peso">${peso}</span>${grupo ? `<span class="rf-qtd">${itens.length} aplicações</span>` : ''}</span>`;
       const acoes = itens.length === 1
         ? rfAcoes(itens[0].app)
         : `<span class="rf-menu"><button type="button" class="rf-abrir" data-rf-grupo="${esc(nome)}">${rfAbertos.has(nome) ? 'Fechar' : 'Abrir'}</button></span>`;
       return `<div class="rf-row${sub ? ' rf-sub' : ''}"${sub ? '' : ''}>
         ${titulo}
-        <span class="num" data-label="Taxa">${esc(taxaTxt)}<span class="rf-mini">${esc(tipoTxt)}${itens.length > 1 && !sub ? ' · ' + itens.length : ''}</span></span>
-        <span class="num" data-label="Vencimento">${esc(vencTxt)}${vencida ? ' <span class="rf-venc">vencida</span>' : ''}<span class="rf-mini">aplicado em ${esc(inicioTxt)}</span></span>
+        <span class="num" data-label="Taxa">${esc(taxaTxt)}<span class="rf-mini">${esc(tipoTxt)}</span></span>
+        <span class="num" data-label="Vencimento">${esc(vencTxt)}${vencida ? ' <span class="rf-venc">vencida</span>' : ''}<span class="rf-mini">${esc(inicioTxt)}</span></span>
         <span class="num" data-label="Total"><span class="pos-total-val">${fmtMoney(bruto)}</span><span class="rf-mini">investido ${fmtMoney(principal)}</span><span class="rf-mini">líquido ${fmtMoney(liquido)}</span></span>
         <span class="num pos-retorno-cell ${retClass}" data-label="Retorno"><span class="pos-ret-pct">${fmtPct(pct)}</span><span class="pos-ret-rs">${fmtMoneySigned(rend)}</span></span>
         ${acoes}
@@ -5698,6 +5713,11 @@ const OptMath = (function(){
       if (menu){
         const lista = menu.nextElementSibling;
         lista.hidden = !lista.hidden;
+        lista.classList.remove('rf-menu-acima');
+        if (!lista.hidden){
+          const caixa = lista.getBoundingClientRect();
+          if (caixa.bottom > window.innerHeight - 8) lista.classList.add('rf-menu-acima');
+        }
         return;
       }
       const btn = ev.target.closest('[data-rf]');
