@@ -4,7 +4,7 @@
    sempre buscados na rede e nunca gravados neste cache. */
 'use strict';
 
-var VERSION = '25';
+var VERSION = '26';
 var SHELL_CACHE = 'painel-b3-shell-v' + VERSION;
 
 var SHELL = [
@@ -18,7 +18,9 @@ var SHELL = [
   'icons/vb-favicon.png',
   'icons/vb-favicon.svg',
   'curva-juros.json',
-  'xlsx-lite.js'
+  'xlsx-lite.js',
+  'rf-calc.js',
+  'rf-extrato.js'
 ];
 
 function isLiveDataHost(hostname) {
