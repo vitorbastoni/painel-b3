@@ -5473,12 +5473,20 @@ const OptMath = (function(){
       if (salvo && Array.isArray(salvo.rows) && salvo.rows.length) rfCdi = salvo.rows;
     }catch(e){}
     const inicio = rendaFixa.reduce((m, a) => a.refData < m ? a.refData : m, hoje);
-    const di = inicio.split('-').reverse().join('/');
+    // O BCB responde 404 quando o intervalo ainda não tem CDI publicado, inclusive
+    // se a referência é hoje, fim de semana ou feriado. Busca alguns dias antes.
+    const di = rfSomarDias(inicio, -15).split('-').reverse().join('/');
     const df = hoje.split('-').reverse().join('/');
     try{
       const res = await fetch('https://api.bcb.gov.br/dados/serie/bcdata.sgs.12/dados?formato=json&dataInicial=' + di + '&dataFinal=' + df);
-      const data = await res.json();
-      if (!Array.isArray(data) || !data.length) throw new Error('vazio');
+      const data = await res.json().catch(() => null);
+      const vazio = res.status === 404 || !Array.isArray(data) || !data.length;
+      if (!res.ok && !vazio) throw new Error('falha');
+      if (vazio){
+        if (!(rfCdi && rfCdi.length)) rfCdiAviso = 'O CDI do Banco Central está atrasado. O saldo ficou no valor de referência.';
+        else rfCdiAviso = '';
+        return;
+      }
       rfCdi = data.map(p => ({ data: String(p.data).split('/').reverse().join('-'), valor: parseFloat(String(p.valor).replace(',', '.')) }));
       localStorage.setItem(RF_CDI_KEY, JSON.stringify({ dia: hoje, rows: rfCdi }));
       const ultimo = rfUltimoCdi();
