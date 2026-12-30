@@ -49,6 +49,14 @@
     return f;
   }
 
+  function aliquotaEfetiva(tipo, inicio, em) {
+    if (tipo !== 'CDB') return 0;
+    const dias = diasCorridos(inicio, em);
+    const iof = aliquotaIof(dias);
+    const ir = aliquotaIr(dias);
+    return iof + ir * (1 - iof);
+  }
+
   function impostoCdb(bruto, principal, inicio, em) {
     const rendimento = Math.max(0, bruto - principal);
     const dias = diasCorridos(inicio, em);
@@ -57,7 +65,7 @@
     return { rendimento, dias, iof, ir, liquido: bruto - iof - ir };
   }
 
-  const api = { diasCorridos, aliquotaIr, aliquotaIof, lerTaxa, fatorPrefixado, fatorCdi, impostoCdb };
+  const api = { diasCorridos, aliquotaIr, aliquotaIof, aliquotaEfetiva, lerTaxa, fatorPrefixado, fatorCdi, impostoCdb };
   root.RfCalc = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

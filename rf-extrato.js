@@ -88,7 +88,8 @@
       try {
         const inflado = await inflate(bytes.subarray(off, off + tam));
         const txt = latin1(inflado);
-        if (txt.indexOf('Tj') >= 0) saida.push(txt);
+        if (txt.indexOf('Tj') >= 0) saida.push(txt); // uma página de texto
+        // A ordem dos objetos acompanha as páginas neste extrato.
       } catch (e) { /* imagem ou fluxo que não é texto */ }
     }
     return saida;
@@ -136,11 +137,15 @@
     return melhor;
   }
 
-  function principalRemanescente(linha) {
+  function principalRemanescente(linha, posicaoEm) {
     if (!(linha.retirada > 0)) return linha.aplicado;
-    if (linha.rendimento > 0) return Math.max(0, linha.bruto - linha.rendimento);
-    const aliq = Number(String(linha.ir || '').replace('%', '').replace(',', '.')) / 100;
-    if (aliq > 0 && linha.previsao > 0) return Math.max(0, linha.bruto - linha.previsao / aliq);
+    const efetiva = (root.RfCalc && root.RfCalc.aliquotaEfetiva)
+      ? root.RfCalc.aliquotaEfetiva(linha.tipo, linha.inicio, posicaoEm || linha.inicio)
+      : 0;
+    if (efetiva > 0 && linha.previsao > 0) return Math.max(0, linha.bruto - linha.previsao / efetiva);
+    const pelasContas = linha.aplicado + (linha.rendimento || 0) - linha.retirada - (linha.desconto || 0);
+    if (pelasContas > 0 && Math.abs(pelasContas - linha.bruto) < Math.max(50, linha.bruto * 0.2)) return pelasContas;
+    if (linha.rendimento > 0 && linha.bruto - linha.rendimento > 0) return linha.bruto - linha.rendimento;
     return Math.max(0, linha.aplicado - linha.retirada);
   }
 
@@ -201,9 +206,15 @@
         avisos.push('Linha da nota ' + (reg.nota || '?') + ' veio incompleta.');
         return;
       }
-      if (!taxa) avisos.push('Taxa não suportada na nota ' + reg.nota + ': ' + reg.taxaTexto);
-      if (!/^(CDB|LCI|LCA)$/.test(reg.tipo)) avisos.push('Tipo não suportado na nota ' + reg.nota + ': ' + reg.tipo);
-      reg.principal = principalRemanescente(reg);
+      if (!taxa) {
+        avisos.push('Nota ' + reg.nota + ' ficou de fora: taxa não suportada (' + reg.taxaTexto + ').');
+        return;
+      }
+      if (!/^(CDB|LCI|LCA)$/.test(reg.tipo)) {
+        avisos.push('Nota ' + reg.nota + ' ficou de fora: tipo não suportado (' + reg.tipo + ').');
+        return;
+      }
+      reg.principal = principalRemanescente(reg, posicaoEm);
       grupo.linhas.push(reg);
     });
     if (!posicaoEm) fail('Não achei a data "Posição em" deste extrato.');
@@ -228,7 +239,7 @@
     const partes = await fluxos(buffer);
     if (!partes.length) fail('Não reconheci este PDF como extrato de renda fixa.');
     const itens = [];
-    partes.forEach(txt => itensDoFluxo(txt).forEach(it => itens.push(it)));
+    partes.forEach((txt, pagina) => itensDoFluxo(txt).forEach(it => itens.push({ x: it.x, y: it.y - pagina * 2000, text: it.text })));
     const junto = itens.map(i => i.text).join(' ');
     if (junto.indexOf('EXTRATO DE POSIÇÃO DE RENDA FIXA') < 0) fail('Este PDF não é o extrato de posição de renda fixa.');
     return lerItens(itens);
