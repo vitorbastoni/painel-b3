@@ -511,24 +511,51 @@
   .rf-actions button,.rf-form button{border:1px solid var(--border);background:var(--surface-2);color:var(--text);border-radius:8px;padding:7px 10px;font:inherit;cursor:pointer;}
   .rf-note,.rf-aviso{font-size:12px;color:var(--text-dim);margin:6px 0 10px;}
   .rf-aviso{color:var(--amber);}
-  .rf-grupo{border:1px solid var(--border);border-radius:10px;margin:8px 0;background:var(--surface);}
-  .rf-grupo>button,.rf-grupo-topo{width:100%;display:flex;justify-content:space-between;gap:8px;background:none;border:0;color:var(--text);font:inherit;padding:10px 12px;cursor:pointer;text-align:left;}
-  .rf-valores{white-space:nowrap;}
-  .rf-menu{position:relative;}
-  .rf-menu>button,.rf-menu-lista button,.rf-previa button{border:1px solid var(--border);background:var(--surface-2);color:var(--text);border-radius:8px;padding:5px 8px;font:inherit;font-size:12px;cursor:pointer;}
-  .rf-menu-lista{position:absolute;right:0;top:100%;z-index:3;display:flex;flex-direction:column;gap:4px;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:6px;min-width:140px;}
-  .rf-menu-lista[hidden]{display:none;}
-  .rf-linha{display:grid;grid-template-columns:1.4fr repeat(5,minmax(0,1fr)) auto;gap:6px;padding:8px 12px;border-top:1px solid var(--border-soft);font-size:12px;}
-  .rf-linha b{display:block;color:var(--text-dim);font-weight:500;font-size:10px;text-transform:uppercase;}
+  .rf-menu{position:relative;display:flex;justify-content:flex-end;}
+  .rf-menu>button,.rf-menu-lista button,.rf-previa button,.rf-abrir{border:1px solid var(--border);background:var(--surface-2);color:var(--text);border-radius:8px;padding:5px 8px;font:inherit;font-size:12px;cursor:pointer;}
+  .rf-menu-lista{position:absolute;right:0;top:100%;z-index:20;display:flex;flex-direction:column;gap:4px;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:6px;min-width:150px;}
+  .rf-menu-lista[hidden],.rf-sub[hidden]{display:none;}
+  .rf-menu-nota{font-size:11px;color:var(--text-dim);padding:2px 4px 4px;}
+  #rfLista.table-wrap{overflow:visible;}
+  .rf-row{display:grid;grid-template-columns:minmax(120px,1fr) minmax(100px,0.9fr) minmax(132px,1fr) minmax(150px,1.05fr) minmax(118px,0.9fr) 72px;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--border-soft);font-size:13.5px;}
+  .rf-row > *{min-width:0;}
+  .rf-row > :last-child{overflow:visible;}
+  .rf-row:last-child{border-bottom:none;}
+  .rf-headrow{font-family:var(--font-mono);font-size:11px;color:var(--text-dim);text-transform:uppercase;letter-spacing:0.07em;background:var(--surface-2);padding:10px 16px;border-radius:11px 11px 0 0;}
+  .rf-row .num{text-align:right;font-family:var(--font-mono);}
+  .rf-sub{background:var(--surface-2);}
+  .rf-subnome{display:block;padding-left:16px;font-size:12px;color:var(--text-muted);}
+  .rf-menu-lista.rf-menu-acima{top:auto;bottom:100%;}
+  .rf-mini{display:block;margin-top:2px;font-family:var(--font-display);font-size:11px;font-weight:500;color:var(--text-dim);white-space:nowrap;}
+  .rf-peso,.rf-qtd{margin-left:10px;font-family:var(--font-mono);font-size:11.5px;font-weight:500;color:var(--text-dim);white-space:nowrap;}
   .rf-venc{color:var(--amber);}
   .rf-form{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:8px 0 12px;}
-  .rf-form[hidden],.rf-previa[hidden],.rf-grupo>div[hidden]{display:none;}
+  .rf-form[hidden],.rf-previa[hidden]{display:none;}
   .rf-form input,.rf-form select{width:100%;}
   .rf-previa{border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin:8px 0;}
+  @media (max-width:1000px){
+    .rf-headrow{display:none;}
+    .rf-row:not(.rf-headrow){grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 10px;padding:12px 16px;}
+    .rf-row:not(.rf-headrow) > :nth-child(1){grid-column:1 / 3;grid-row:1;font-size:15px;}
+    .rf-row:not(.rf-headrow) > :nth-child(5){grid-column:3;grid-row:1;}
+    .rf-row:not(.rf-headrow) > :nth-child(2){grid-column:1;grid-row:2;text-align:left;}
+    .rf-row:not(.rf-headrow) > :nth-child(3){grid-column:2 / 4;grid-row:2;text-align:left;}
+    .rf-row:not(.rf-headrow) > :nth-child(4){grid-column:1 / 3;grid-row:3;display:grid;grid-template-columns:auto 1fr;justify-items:end;align-items:center;text-align:right;gap:1px 10px;}
+    .rf-row:not(.rf-headrow) > :nth-child(4)::before{content:attr(data-label);grid-column:1;grid-row:1 / span 3;justify-self:start;align-self:center;font-family:var(--font-mono);font-size:10.5px;font-weight:500;color:var(--text-dim);text-transform:uppercase;letter-spacing:0.06em;}
+    .rf-row:not(.rf-headrow) > :nth-child(4) .pos-total-val,
+    .rf-row:not(.rf-headrow) > :nth-child(4) .rf-mini{grid-column:2;}
+    .rf-row:not(.rf-headrow) > :nth-child(6){grid-column:3;grid-row:3;justify-content:flex-end;align-self:center;}
+    .rf-menu>button,.rf-abrir{padding:4px 7px;}
+    .rf-row:not(.rf-headrow) .rf-mini{white-space:normal;}
+    .rf-row:not(.rf-headrow) > *{min-width:0;}
+    .rf-row:not(.rf-headrow) > :nth-child(n+2):nth-child(-n+3)::before{
+      content:attr(data-label);display:block;margin-bottom:2px;
+      font-family:var(--font-mono);font-size:10.5px;font-weight:500;
+      color:var(--text-dim);text-transform:uppercase;letter-spacing:0.06em;
+    }
+  }
   @media (max-width:800px){
-    .rf-linha{grid-template-columns:1fr 1fr;}
     .rf-form{grid-template-columns:1fr 1fr;}
-    .rf-grupo>button,.rf-grupo-topo{flex-direction:column;align-items:flex-start;}
   }
   #curvaWrap{position:relative;}
   .curva-tip{
@@ -681,6 +708,7 @@
 
   .table-wrap:not(.card-mode){overflow-x:auto;}
   .table-wrap:not(.card-mode) .row{min-width:840px;}
+  #rfLista.table-wrap:not(.card-mode){overflow:visible;}
 
   .tx-form{
     flex-wrap:wrap;
@@ -1366,7 +1394,7 @@
           <input type="number" id="rfBruto" placeholder="Saldo bruto, se já souber" min="0" step="0.01">
           <button type="submit">Salvar</button>
         </form>
-        <div id="rfLista"></div>
+        <div class="table-wrap" id="rfLista"></div>
       </section>
 
       <h3 class="tx-title">
@@ -5320,6 +5348,7 @@ const OptMath = (function(){
   let rfCdi = null;
   let rfCdiAviso = '';
   let rfEditId = null;
+  const rfAbertos = new Set();
   let rfPreviaAtual = null;
 
   function sanitizeRendaFixa(src){
@@ -5544,36 +5573,66 @@ const OptMath = (function(){
       lista.innerHTML = '<div class="tx-empty">Nenhuma aplicação de renda fixa. Cadastre ou importe o extrato.</div>';
       return;
     }
-    lista.innerHTML = nomes.map(nome => {
-      const itens = grupos[nome];
+    const dataBrCurta = iso => iso ? iso.split('-').reverse().join('/') : '—';
+    function rfAcoes(app){
+      return `<span class="rf-menu">
+        <button type="button" data-rf-menu="${esc(app.id)}">Ações</button>
+        <span class="rf-menu-lista" hidden>
+          <span class="rf-menu-nota">Nota ${esc(app.nota || 'manual')}</span>
+          <button type="button" data-rf="edit" data-id="${esc(app.id)}">Editar</button>
+          <button type="button" data-rf="resg" data-id="${esc(app.id)}">Resgatar</button>
+          <button type="button" data-rf="saldo" data-id="${esc(app.id)}">Corrigir saldo</button>
+          <button type="button" data-rf="del" data-id="${esc(app.id)}">Excluir</button>
+        </span>
+      </span>`;
+    }
+    function rfLinha(nome, itens, sub){
       const bruto = itens.reduce((s, it) => s + it.v.bruto, 0);
       const liquido = itens.reduce((s, it) => s + it.v.liquido, 0);
-      const linhas = itens.map(it => {
-        const a = it.app, v = it.v;
-        return `<div class="rf-linha">
-          <span><b>Aplicação</b>${esc(a.tipo)} · ${esc(a.taxaTexto)}<br>${esc(a.inicio.split('-').reverse().join('/'))} → ${esc(a.vencimento.split('-').reverse().join('/'))}${v.vencida ? ' <span class="rf-venc">vencida</span>' : ''}</span>
-          <span><b>Rendimento</b>${fmtMoney(v.rendimento)}</span>
-          <span><b>Bruto</b>${fmtMoney(v.bruto)}</span>
-          <span><b>Líquido</b>${fmtMoney(v.liquido)}</span>
-          <span><b>Nota</b>${esc(a.nota || 'manual')}</span>
-          <span class="rf-menu">
-            <button type="button" data-rf-menu="${esc(a.id)}">Ações</button>
-            <span class="rf-menu-lista" hidden>
-              <button type="button" data-rf="edit" data-id="${esc(a.id)}">Editar</button>
-              <button type="button" data-rf="resg" data-id="${esc(a.id)}">Resgatar</button>
-              <button type="button" data-rf="saldo" data-id="${esc(a.id)}">Corrigir saldo</button>
-              <button type="button" data-rf="del" data-id="${esc(a.id)}">Excluir</button>
-            </span>
-          </span>
-        </div>`;
-      }).join('');
-      if (itens.length === 1){
-        return `<div class="rf-grupo rf-unico"><div class="rf-grupo-topo"><span>${esc(nome)}</span><span class="rf-valores">${fmtMoney(bruto)} bruto · ${fmtMoney(liquido)} líquido</span></div>${linhas}</div>`;
-      }
+      const principal = itens.reduce((s, it) => s + it.app.principal, 0);
       const rend = itens.reduce((s, it) => s + it.v.rendimento, 0);
-      const taxas = [...new Set(itens.map(it => it.app.taxaTexto))].join(', ');
-      return `<div class="rf-grupo"><button type="button" data-rf-grupo="${esc(nome)}"><span>${esc(nome)} · ${itens.length} aplicações · ${esc(taxas)} · rendimento ${fmtMoney(rend)} · abrir</span><span class="rf-valores">${fmtMoney(bruto)} bruto · ${fmtMoney(liquido)} líquido</span></button><div hidden>${linhas}</div></div>`;
-    }).join('');
+      const pct = principal ? (rend / principal) * 100 : 0;
+      const retClass = pct > 0 ? 'up' : pct < 0 ? 'down' : 'flat';
+      const taxas = [...new Set(itens.map(it => it.app.taxaTexto))];
+      const tipos = [...new Set(itens.map(it => it.app.tipo))];
+      const vencs = itens.map(it => it.app.vencimento).sort();
+      const inicios = itens.map(it => it.app.inicio).sort();
+      const vencida = itens.some(it => it.v.vencida);
+      const peso = rfBruto > 0 ? ((bruto / rfBruto) * 100).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + '%' : '';
+      const mesAno = iso => iso.slice(5, 7) + '/' + iso.slice(0, 4);
+      const grupo = itens.length > 1 && !sub;
+      const vencTxt = vencs[0] === vencs[vencs.length - 1]
+        ? dataBrCurta(vencs[0])
+        : (grupo ? mesAno(vencs[0]) + ' a ' + mesAno(vencs[vencs.length - 1]) : dataBrCurta(vencs[0]) + ' – ' + dataBrCurta(vencs[vencs.length - 1]));
+      const inicioTxt = grupo
+        ? 'desde ' + dataBrCurta(inicios[0])
+        : 'aplicado em ' + dataBrCurta(inicios[0]);
+      const taxaTxt = taxas.length === 1 ? taxas[0] : 'taxas diferentes';
+      const tipoTxt = tipos.length === 1 ? tipos[0] : tipos.join(', ');
+      const titulo = sub
+        ? `<span class="rf-subnome">${esc(nome)}</span>`
+        : `<span class="pos-ticker">${esc(nome)}<span class="rf-peso">${peso}</span>${grupo ? `<span class="rf-qtd">${itens.length} aplicações</span>` : ''}</span>`;
+      const acoes = itens.length === 1
+        ? rfAcoes(itens[0].app)
+        : `<span class="rf-menu"><button type="button" class="rf-abrir" data-rf-grupo="${esc(nome)}">${rfAbertos.has(nome) ? 'Fechar' : 'Abrir'}</button></span>`;
+      return `<div class="rf-row${sub ? ' rf-sub' : ''}"${sub ? '' : ''}>
+        ${titulo}
+        <span class="num" data-label="Taxa">${esc(taxaTxt)}<span class="rf-mini">${esc(tipoTxt)}</span></span>
+        <span class="num" data-label="Vencimento">${esc(vencTxt)}${vencida ? ' <span class="rf-venc">vencida</span>' : ''}<span class="rf-mini">${esc(inicioTxt)}</span></span>
+        <span class="num" data-label="Total"><span class="pos-total-val">${fmtMoney(bruto)}</span><span class="rf-mini">investido ${fmtMoney(principal)}</span><span class="rf-mini">líquido ${fmtMoney(liquido)}</span></span>
+        <span class="num pos-retorno-cell ${retClass}" data-label="Retorno"><span class="pos-ret-pct">${fmtPct(pct)}</span><span class="pos-ret-rs">${fmtMoneySigned(rend)}</span></span>
+        ${acoes}
+      </div>`;
+    }
+    lista.innerHTML = `<div class="rf-row rf-headrow"><span>Produto</span><span class="num">Taxa</span><span class="num">Vencimento</span><span class="num">Total</span><span class="num">Retorno</span><span></span></div>`
+      + nomes.map(nome => {
+        const itens = grupos[nome];
+        let html = rfLinha(nome, itens, false);
+        if (itens.length > 1 && rfAbertos.has(nome)){
+          html += itens.map(it => rfLinha(nome, [it], true)).join('');
+        }
+        return html;
+      }).join('');
   }
 
   function rfSalvar(){
@@ -5644,11 +5703,21 @@ const OptMath = (function(){
     input.addEventListener('change', () => { if (input.files[0]) rfImportar(input.files[0]); input.value = ''; });
     document.getElementById('rfLista').addEventListener('click', ev => {
       const grupo = ev.target.closest('[data-rf-grupo]');
-      if (grupo){ const box = grupo.nextElementSibling; box.hidden = !box.hidden; return; }
+      if (grupo){
+        const nome = grupo.dataset.rfGrupo;
+        if (rfAbertos.has(nome)) rfAbertos.delete(nome); else rfAbertos.add(nome);
+        renderPatrimonioERendaFixa();
+        return;
+      }
       const menu = ev.target.closest('[data-rf-menu]');
       if (menu){
         const lista = menu.nextElementSibling;
         lista.hidden = !lista.hidden;
+        lista.classList.remove('rf-menu-acima');
+        if (!lista.hidden){
+          const caixa = lista.getBoundingClientRect();
+          if (caixa.bottom > window.innerHeight - 8) lista.classList.add('rf-menu-acima');
+        }
         return;
       }
       const btn = ev.target.closest('[data-rf]');
