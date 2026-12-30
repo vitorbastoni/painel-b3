@@ -505,8 +505,8 @@
   .banner.note{background:var(--surface-2);color:var(--text-muted);border:1px solid var(--border-soft);}
   .banner button{margin-left:10px;border:1px solid currentColor;background:transparent;color:inherit;border-radius:6px;padding:3px 8px;font:inherit;cursor:pointer;}
   .rf-box{margin-top:22px;}
-  .rf-head{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:8px;}
-  .rf-head h3{margin:0;}
+  .rf-head,.rv-head{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:8px;}
+  .rf-head h3,.rv-head h3{margin:0;}
   .rf-actions{display:flex;flex-wrap:wrap;gap:8px;}
   .rf-actions button,.rf-form button{border:1px solid var(--border);background:var(--surface-2);color:var(--text);border-radius:8px;padding:7px 10px;font:inherit;cursor:pointer;}
   .rf-note,.rf-aviso{font-size:12px;color:var(--text-dim);margin:6px 0 10px;}
@@ -1323,6 +1323,9 @@
         </div>
       </div>
 
+      <div class="rv-head">
+        <h3 class="tx-title">Renda variável</h3>
+      </div>
       <div class="market-summary" id="portfolioSummary">
         <div class="summary-card">
           <span class="summary-label">Investido</span>
